@@ -5,20 +5,24 @@
  * prolongation, annulation (anti-flood), check-out + paiement, historique.
  * Affiche le score de confiance anti-fraude du conducteur.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BadgeCheck,
   DoorOpen,
   Hourglass,
+  LogIn,
   Plus,
   ShieldCheck,
   Ticket,
   Trash2,
   TriangleAlert,
+  UserX,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
 import { formatDA, type PaymentMethod } from "@/lib/pricing";
 import { fetcher, postJSON, cx } from "@/lib/client";
 import QRBadge from "@/components/QRBadge";
@@ -59,12 +63,38 @@ const STATUS_META: Record<ResRow["status"], { label: string; cls: string }> = {
 };
 
 export default function ReservationsPage() {
-  const { data, mutate, isLoading } = useSWR<Resp>("/api/reservations", fetcher, {
-    refreshInterval: 5000,
-  });
+  const auth = useSWR<{ user: { name: string } | null }>("/api/auth/me", fetcher);
+  const { data, mutate, isLoading } = useSWR<Resp>(
+    auth.data?.user ? "/api/reservations" : null,
+    fetcher,
+    { refreshInterval: 5000 },
+  );
   const [busyId, setBusyId] = useState<number | null>(null);
   const [payFor, setPayFor] = useState<ResRow | null>(null);
   const [note, setNote] = useState<string | null>(null);
+
+  // Si pas connecté, afficher un écran de connexion
+  if (auth.data && !auth.data.user) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="glass rounded-3xl p-10 text-center">
+          <LogIn className="mx-auto h-12 w-12 text-emerald-400" />
+          <h2 className="font-display mt-4 text-2xl font-bold text-slate-50">Connexion requise</h2>
+          <p className="mx-auto mt-2 max-w-sm text-[14px] text-slate-400">
+            Connectez-vous ou créez un compte pour voir vos réservations, payer vos stationnements et suivre votre score de confiance.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link href="/login" className="rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-6 py-3 font-display text-sm font-bold text-slate-950 transition-transform hover:scale-[1.03]">
+              Se connecter
+            </Link>
+            <Link href="/signup" className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10">
+              Créer un compte
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const active = useMemo(
     () => (data?.reservations ?? []).filter((r) => r.status === "pending" || r.status === "active"),
@@ -332,6 +362,24 @@ export default function ReservationsPage() {
               <li>No-show : <b className="text-rose-300">−10 pts</b></li>
               <li>Sous 40 pts : compte restreint</li>
             </ul>
+          </div>
+
+          {/* Supprimer mon compte */}
+          <div className="glass rounded-2xl p-5">
+            <p className="mb-2 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
+              Zone dangereuse
+            </p>
+            <button
+              onClick={async () => {
+                if (!confirm("Supprimer définitivement votre compte et toutes vos données ?")) return;
+                await fetch("/api/auth/delete", { method: "DELETE" });
+                window.location.href = "/";
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2.5 text-[12px] font-semibold text-rose-300 transition-colors hover:bg-rose-500/20"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Supprimer mon compte
+            </button>
           </div>
         </aside>
       </div>

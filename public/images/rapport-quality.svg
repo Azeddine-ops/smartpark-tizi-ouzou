@@ -1,0 +1,45 @@
+<svg width="1200" height="760" viewBox="0 0 1200 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="760" rx="36" fill="#F8FAFC"/>
+  <text x="600" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#0F172A">Démarche Assurance Qualité</text>
+  <text x="600" y="104" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#475569">Tests, documentation, validation et déploiement continu</text>
+
+  <rect x="90" y="160" width="220" height="150" rx="24" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="200" y="204" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#0F172A">Spécification</text>
+  <text x="200" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#0F172A">EF / ENF</text>
+  <text x="200" y="262" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">User Stories</text>
+  <text x="200" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">Hypothèses / ambiguïtés</text>
+
+  <rect x="360" y="160" width="220" height="150" rx="24" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+  <text x="470" y="204" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#0F172A">Implémentation</text>
+  <text x="470" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#0F172A">Next.js + Drizzle</text>
+  <text x="470" y="262" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">Logique métier isolée</text>
+  <text x="470" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">Transactions ACID</text>
+
+  <rect x="630" y="160" width="220" height="150" rx="24" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="740" y="204" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#0F172A">Tests</text>
+  <text x="740" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#0F172A">Vitest : 40 tests</text>
+  <text x="740" y="262" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">géo / pricing / fraude</text>
+  <text x="740" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">chatbot / capteurs</text>
+
+  <rect x="900" y="160" width="220" height="150" rx="24" fill="#FFF7ED" stroke="#F97316" stroke-width="2"/>
+  <text x="1010" y="204" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#0F172A">Documentation</text>
+  <text x="1010" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#0F172A">TypeDoc</text>
+  <text x="1010" y="262" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">API / BDD / modules</text>
+  <text x="1010" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">HTML généré</text>
+
+  <path d="M310 235H360" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+  <path d="M580 235H630" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+  <path d="M850 235H900" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+
+  <rect x="180" y="410" width="840" height="210" rx="28" fill="#0F172A"/>
+  <text x="600" y="455" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#F8FAFC">Validation finale imposée</text>
+  <text x="240" y="505" font-family="Courier New, monospace" font-size="22" fill="#67E8F9">npx next typegen</text>
+  <text x="240" y="545" font-family="Courier New, monospace" font-size="22" fill="#86EFAC">npm exec tsc -- --noEmit</text>
+  <text x="240" y="585" font-family="Courier New, monospace" font-size="22" fill="#FCD34D">npm run build</text>
+  <text x="240" y="625" font-family="Courier New, monospace" font-size="22" fill="#F8FAFC">build_and_start / Vercel deploy</text>
+
+  <text x="850" y="506" font-family="Arial, sans-serif" font-size="16" fill="#CBD5E1">→ types des routes</text>
+  <text x="850" y="546" font-family="Arial, sans-serif" font-size="16" fill="#CBD5E1">→ vérification TypeScript</text>
+  <text x="850" y="586" font-family="Arial, sans-serif" font-size="16" fill="#CBD5E1">→ build de production</text>
+  <text x="850" y="626" font-family="Arial, sans-serif" font-size="16" fill="#CBD5E1">→ démarrage réel et /api/health</text>
+</svg>

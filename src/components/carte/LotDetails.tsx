@@ -8,10 +8,13 @@
  */
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
+import useSWR from "swr";
 import {
   BadgeCheck,
   Clock4,
   Hourglass,
+  LogIn,
   MapPinned,
   Route,
   ShieldAlert,
@@ -20,7 +23,7 @@ import {
   Waypoints,
 } from "lucide-react";
 import { formatDA, quoteParking } from "@/lib/pricing";
-import { cx, postJSON } from "@/lib/client";
+import { cx, fetcher, postJSON } from "@/lib/client";
 import QRBadge from "@/components/QRBadge";
 
 export interface LotDetailData {
@@ -107,6 +110,8 @@ export default function LotDetails({
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [fraud, setFraud] = useState<string | null>(null);
   const countdown = useCountdown(success?.expiresAt ?? null);
+  const auth = useSWR<{ user: { name: string } | null }>("/api/auth/me", fetcher);
+  const isLoggedIn = !!auth.data?.user;
 
   // réinitialise les états lors du changement de parc
   useEffect(() => {
@@ -264,14 +269,24 @@ export default function LotDetails({
 
       {/* Actions */}
       <div className="mt-4 flex gap-2">
-        <button
-          onClick={() => void reserve()}
-          disabled={busy || st.assignable === 0}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-4 py-3 font-display text-sm font-bold text-slate-950 shadow-[0_8px_30px_rgba(52,211,153,0.35)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <BadgeCheck className="h-4 w-4" />
-          {busy ? "Attribution…" : st.assignable === 0 ? "Aucune place fiable" : "Réserver une place fiable"}
-        </button>
+        {isLoggedIn ? (
+          <button
+            onClick={() => void reserve()}
+            disabled={busy || st.assignable === 0}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-4 py-3 font-display text-sm font-bold text-slate-950 shadow-[0_8px_30px_rgba(52,211,153,0.35)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <BadgeCheck className="h-4 w-4" />
+            {busy ? "Attribution…" : st.assignable === 0 ? "Aucune place fiable" : "Réserver une place fiable"}
+          </button>
+        ) : (
+          <Link
+            href="/login"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-3 font-display text-sm font-bold text-slate-950 shadow-[0_8px_30px_rgba(251,191,36,0.35)] transition-transform hover:scale-[1.02]"
+          >
+            <LogIn className="h-4 w-4" />
+            Connectez-vous pour réserver
+          </Link>
+        )}
         <button
           onClick={onTrace}
           className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-slate-200 transition-colors hover:bg-white/10"

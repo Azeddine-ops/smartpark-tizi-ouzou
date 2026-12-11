@@ -80,7 +80,7 @@ export async function GET() {
   }));
 
   const events = await recentAudit(25);
-  const cancels = await cancelsLastHour(user.id);
+  const cancels = user ? await cancelsLastHour(user.id) : 0;
 
   const totals = {
     capacity: lots.reduce((a, l) => a + l.stats.total, 0),
@@ -117,7 +117,7 @@ export async function GET() {
       .reverse(),
     defective,
     events: events as (typeof auditEvents.$inferSelect)[],
-    fraud: { cancelsLastHour: cancels, trustScore: user.trustScore, userName: user.name },
+    fraud: user ? { cancelsLastHour: cancels, trustScore: user.trustScore, userName: user.name } : null,
     sim: {
       tick: sim.tick,
       rushMode: sim.rushMode,

@@ -7,11 +7,23 @@ import { ensureSeeded } from "@/db/seed";
 export type UserRow = typeof users.$inferSelect;
 export type LotRow = typeof parkingLots.$inferSelect;
 
-export async function getDemoUser(): Promise<UserRow> {
+import { getCurrentUser } from "./auth";
+
+export async function getDemoUser(): Promise<UserRow | null> {
   await ensureSeeded();
-  const rows = await db.select().from(users).orderBy(users.id).limit(1);
-  return rows[0];
+  return await getCurrentUser();
 }
+
+/** 
+ * Version qui jette une erreur si non connecté. 
+ * Utile pour les routes API privées.
+ */
+export async function requireUser(): Promise<UserRow> {
+  const user = await getDemoUser();
+  if (!user) throw new Error("Authentication required");
+  return user;
+}
+
 
 /** Nombre d'annulations du conducteur sur la dernière heure (anti-fraude). */
 export async function cancelsLastHour(userId: number): Promise<number> {

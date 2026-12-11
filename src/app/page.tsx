@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import useSWR from "swr";
 import { motion } from "framer-motion";
 import {
@@ -150,6 +151,12 @@ export default function LandingPage() {
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link
+                href="/signup"
+                className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-6 py-3.5 font-display text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20"
+              >
+                Créer un compte
+              </Link>
+              <Link
                 href="/admin"
                 className="rounded-xl border border-white/10 bg-white/5 px-6 py-3.5 font-display text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10"
               >
@@ -189,11 +196,14 @@ export default function LandingPage() {
             className="relative"
           >
             <div className="animate-float-y relative overflow-hidden rounded-[28px] border border-white/10 shadow-[0_40px_120px_rgba(2,8,23,0.8)]">
-             <img
-  src="/images/hero.jpg"
-  alt="Smart Parking City"
-  className="h-auto w-full object-cover rounded-[28px]"
-/>
+              <Image
+                src="/images/hero.jpg"
+                alt="Tizi-Ouzou la nuit — parkings intelligents"
+                width={1100}
+                height={880}
+                className="h-auto w-full object-cover"
+                priority
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-[#05080f] via-transparent to-transparent" />
               {/* pastilles flottantes */}
               <div className="glass-soft absolute left-4 top-4 rounded-2xl px-4 py-3 text-[11px]">

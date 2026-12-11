@@ -24,12 +24,17 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+export type UserRole = "client" | "admin";
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  plate: text("plate").notNull().unique(), // immatriculation algérienne ex. 11426-116-15
+  email: text("email").notNull().unique(),
+  password: text("password").notNull(),
+  role: text("role").$type<UserRole>().notNull().default("client"),
+  plate: text("plate").notNull().unique(),
   phone: text("phone"),
-  trustScore: integer("trust_score").notNull().default(80), // 0..100, < 40 ⇒ restrictions
+  trustScore: integer("trust_score").notNull().default(80),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

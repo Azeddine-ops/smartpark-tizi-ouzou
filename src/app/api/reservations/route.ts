@@ -41,6 +41,10 @@ export async function GET() {
   await sweepExpired();
   const user = await getDemoUser();
 
+  if (!user) {
+    return Response.json({ reservations: [], user: null }, { status: 200 });
+  }
+
   const rows = await db
     .select({
       id: reservations.id,
@@ -85,6 +89,9 @@ export async function POST(req: Request) {
   await ensureSeeded();
   await sweepExpired();
 
+  const user = await getDemoUser();
+  if (!user) return Response.json({ error: "Connectez-vous pour réserver" }, { status: 401 });
+
   let body: { lotId?: number; durationMin?: number; zone?: string };
   try {
     body = await req.json();
@@ -98,7 +105,6 @@ export async function POST(req: Request) {
   const lot = await db.select().from(parkingLots).where(eq(parkingLots.id, lotId)).limit(1);
   if (!lot[0]) return Response.json({ error: "Parking introuvable" }, { status: 404 });
 
-  const user = await getDemoUser();
   const [cancels, actives] = await Promise.all([
     cancelsLastHour(user.id),
     activeReservationsCount(user.id),

@@ -32,7 +32,7 @@ import {
   MAX_CANCELS_PER_HOUR,
   trustDeltaForEvent,
 } from "@/lib/reliability";
-import { cancelsLastHour } from "@/lib/server";
+import { cancelsLastHour, getDemoUser } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +48,9 @@ export async function PATCH(
   ctx: { params: Promise<{ id: string }> },
 ) {
   await ensureSeeded();
+  const user = await getDemoUser();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
   const { id } = await ctx.params;
   const resId = Number(id);
   if (!Number.isFinite(resId)) {

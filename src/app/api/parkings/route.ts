@@ -18,8 +18,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   await ensureSeeded();
   await sweepExpired();
-  await maybeAutoTick();
-  await Promise.resolve(); // laisse le tick se propager avant la lecture
+  // Les chiffres ne changent que par les réservations réelles des clients
 
   const [lots, sim, user] = await Promise.all([
     listLotsWithStats(),
@@ -62,7 +61,7 @@ export async function GET() {
       rushLabel: rushInfo(now).label,
       lastTickAt: sim.lastTickAt,
     },
-    user: { name: user.name, plate: user.plate, trustScore: user.trustScore },
+    user: user ? { name: user.name, plate: user.plate, trustScore: user.trustScore } : null,
     serverTime: now.toISOString(),
   });
 }

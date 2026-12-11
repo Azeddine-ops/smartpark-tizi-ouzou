@@ -31,6 +31,9 @@ const BOOTSTRAP_DDL = `
 CREATE TABLE IF NOT EXISTS users (
   id serial PRIMARY KEY,
   name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  password text NOT NULL,
+  role text NOT NULL DEFAULT 'client',
   plate text NOT NULL UNIQUE,
   phone text,
   trust_score integer NOT NULL DEFAULT 80,
@@ -254,11 +257,25 @@ async function ensureSeededInner(): Promise<void> {
   }
   const spotRows = await db.insert(parkingSpots).values(spotValues).returning();
 
-  // Conducteur de démonstration
+  // Admin (email: admin@smartpark.dz, password: admin2026)
+  await db.insert(users).values({
+    name: "Administrateur SmartPark",
+    email: "admin@smartpark.dz",
+    password: "$2b$10$YhA2p8.9IXVG6nCBMcXsweTnZvAxbrHtaWsnF4UZIYDhjst4R1k9m",
+    role: "admin",
+    plate: "ADMIN-000-00",
+    phone: "+213 000 00 00 00",
+    trustScore: 100,
+  });
+
+  // Client de démonstration (email: lylia@smartpark.dz, password: tizi2026)
   const [demo] = await db
     .insert(users)
     .values({
       name: "Lylia Hamitouche",
+      email: "lylia@smartpark.dz",
+      password: "$2b$10$YhA2p8.9IXVG6nCBMcXsweTnZvAxbrHtaWsnF4UZIYDhjst4R1k9m",
+      role: "client",
       plate: "11426 · 116 · 15",
       phone: "+213 550 42 11 15",
       trustScore: 86,

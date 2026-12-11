@@ -1,347 +1,251 @@
 "use client";
 
-/**
- * /admin — Salle de contrôle & pilotage (EF-12).
- * Entrepôt de données en direct : occupation, recettes CIB/Edahabia/espèces,
- * capteurs défectueux, audit anti-fraude, simulation.
- */
+import { useState } from "react";
 import useSWR from "swr";
 import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  CreditCard,
   GaugeCircle,
-  HeartPulse,
   Landmark,
+  LogIn,
   Radar,
-  Siren,
   ShieldAlert,
   ShieldCheck,
+  Siren,
   Ticket,
-  Zap,
+  Trash2,
+  Users,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
-import { fetcher, cx } from "@/lib/client";
+import Link from "next/link";
+import { fetcher, postJSON, cx } from "@/lib/client";
 import { formatDA } from "@/lib/pricing";
 import SimPanel from "@/components/SimPanel";
 
+interface AuthUser {
+  user: { id: number; name: string; role: string } | null;
+}
+interface AdminRes {
+  id: number; code: string; status: string; lotName: string; spotCode: string;
+  userName: string; userEmail: string; userPlate: string; userId: number;
+  amountEstimated: number; amountFinal: number | null; paymentMethod: string | null;
+  createdAt: string; completedAt: string | null;
+}
+interface AdminUser {
+  id: number; name: string; email: string; role: string; plate: string;
+  phone: string | null; trustScore: number; createdAt: string;
+}
 interface Stats {
-  totals: {
-    capacity: number;
-    free: number;
-    occupied: number;
-    reserved: number;
-    maintenance: number;
-    defectiveSensors: number;
-    assignable: number;
-  };
-  lots: Array<{
-    id: number;
-    name: string;
-    hourlyRate: number;
-    stats: { total: number; free: number; occupied: number; reserved: number; maintenance: number; defective: number; assignable: number };
-  }>;
-  revenue: { byMethod: Array<{ method: string; total: number; n: number }>; total: number };
-  reservationsByStatus: Array<{ status: string; n: number }>;
-  history: Array<{ tick: number; occupancyPct: number; revenue: number; defective: number; at: string }>;
-  defective: Array<{
-    id: number;
-    code: string;
-    zone: string;
-    status: string;
-    lotName: string;
-    sensorFaultReason: string | null;
-    silentMin: number;
-    health: string;
-  }>;
-  events: Array<{ id: number; kind: string; message: string; createdAt: string }>;
-  fraud: { cancelsLastHour: number; trustScore: number; userName: string };
+  totals: { capacity: number; free: number; occupied: number; reserved: number; defectiveSensors: number; assignable: number };
+  revenue: { total: number };
   sim: { tick: number; rushMode: "auto" | "on" | "off"; rush: boolean; rushLabel: string };
+  events: Array<{ id: number; kind: string; message: string; createdAt: string }>;
 }
 
-const METHOD_META: Record<string, { label: string; color: string }> = {
-  cib: { label: "CIB", color: "#34d399" },
-  edahabia: { label: "Edahabia", color: "#fbbf24" },
-  especes: { label: "Espèces", color: "#94a3b8" },
-};
-
-function eventStyle(kind: string) {
-  if (kind.startsWith("sensor.fault")) return { icon: Zap, cls: "text-rose-300 bg-rose-500/10" };
-  if (kind.startsWith("sensor.heal")) return { icon: HeartPulse, cls: "text-emerald-300 bg-emerald-500/10" };
-  if (kind.startsWith("fraud")) return { icon: ShieldAlert, cls: "text-amber-300 bg-amber-500/10" };
-  if (kind.startsWith("payment")) return { icon: CreditCard, cls: "text-cyan-300 bg-cyan-500/10" };
-  if (kind.startsWith("reservation")) return { icon: Ticket, cls: "text-slate-300 bg-white/5" };
-  return { icon: Radar, cls: "text-slate-400 bg-white/5" };
-}
-
-const tooltipStyle = {
-  backgroundColor: "#0b1120",
-  border: "1px solid rgba(148,163,184,0.18)",
-  borderRadius: 12,
-  fontSize: 12,
-  color: "#e2e8f0",
+const STATUS_COLORS: Record<string, string> = {
+  pending: "text-amber-300 bg-amber-400/15",
+  active: "text-emerald-300 bg-emerald-400/15",
+  completed: "text-cyan-300 bg-cyan-400/10",
+  cancelled: "text-slate-400 bg-slate-400/10",
+  expired: "text-rose-300 bg-rose-400/10",
 };
 
 export default function AdminPage() {
-  const { data, mutate, isLoading } = useSWR<Stats>("/api/admin/stats", fetcher, {
-    refreshInterval: 6000,
-  });
+  const auth = useSWR<AuthUser>("/api/auth/me", fetcher);
+  const user = auth.data?.user;
+  const isAdmin = user?.role === "admin";
 
-  if (isLoading || !data) {
+  const stats = useSWR<Stats>(isAdmin ? "/api/admin/stats" : null, fetcher, { refreshInterval: 8000 });
+  const resSWR = useSWR<{ reservations: AdminRes[] }>(isAdmin ? "/api/admin/reservations" : null, fetcher, { refreshInterval: 6000 });
+  const usersSWR = useSWR<{ users: AdminUser[] }>(isAdmin ? "/api/admin/users" : null, fetcher, { refreshInterval: 10000 });
+
+  const [busy, setBusy] = useState<string | null>(null);
+  const [tab, setTab] = useState<"dashboard" | "reservations" | "users">("dashboard");
+
+  if (auth.data && !user) {
     return (
-      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-10 lg:px-8">
-        <div className="glass h-10 w-1/3 animate-pulse rounded-xl" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="glass h-28 animate-pulse rounded-2xl" />
-          ))}
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="glass rounded-3xl p-10 text-center">
+          <LogIn className="mx-auto h-12 w-12 text-emerald-400" />
+          <h2 className="font-display mt-4 text-2xl font-bold text-slate-50">Connexion requise</h2>
+          <p className="mt-2 text-slate-400">Connectez-vous avec un compte administrateur.</p>
+          <Link href="/login" className="mt-6 inline-block rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-6 py-3 font-bold text-slate-950">Se connecter</Link>
         </div>
-        <div className="glass h-72 animate-pulse rounded-2xl" />
       </div>
     );
   }
 
-  const t = data.totals;
-  const occPct = t.capacity ? Math.round(((t.occupied + t.reserved) / t.capacity) * 100) : 0;
+  if (auth.data && user && !isAdmin) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="glass rounded-3xl p-10 text-center">
+          <ShieldAlert className="mx-auto h-12 w-12 text-rose-400" />
+          <h2 className="font-display mt-4 text-2xl font-bold text-slate-50">Accès refusé</h2>
+          <p className="mt-2 text-slate-400">Cette page est réservée aux administrateurs du système.</p>
+          <Link href="/carte" className="mt-6 inline-block rounded-xl bg-white/10 px-6 py-3 text-sm text-slate-200">Retour à la carte</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const t = stats.data?.totals;
+
+  async function adminAction(resId: number, action: string) {
+    setBusy(`${resId}-${action}`);
+    try {
+      await postJSON(`/api/admin/reservations/${resId}`, { action }, "PATCH");
+      resSWR.mutate();
+      stats.mutate();
+    } catch {}
+    setBusy(null);
+  }
+
+  async function deleteUser(userId: number, name: string) {
+    if (!confirm(`Supprimer le compte de "${name}" et toutes ses réservations ?`)) return;
+    setBusy(`del-${userId}`);
+    try {
+      await fetch(`/api/admin/users/${userId}`, { method: "DELETE" });
+      usersSWR.mutate();
+      resSWR.mutate();
+    } catch {}
+    setBusy(null);
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-50 lg:text-3xl">
-            Salle de <span className="text-gradient">contrôle</span>
+            Panneau <span className="text-gradient">Administrateur</span>
           </h1>
-          <p className="mt-1 text-[13px] text-slate-500">
-            Pilotage des capteurs IoT, recettes et fraude — rafraîchi toutes les 6 s.
-          </p>
+          <p className="mt-1 text-[13px] text-slate-500">Gestion des utilisateurs, réservations et capteurs</p>
         </div>
-        <span
-          className={cx(
-            "flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-semibold ring-1",
-            data.sim.rush ? "bg-amber-400/15 text-amber-300 ring-amber-400/30" : "bg-emerald-400/10 text-emerald-300 ring-emerald-400/25",
-          )}
-        >
-          <Radar className="h-3.5 w-3.5 animate-pulse" />
-          {data.sim.rush ? "Heure de pointe active" : "Trafic fluide"} · cycle n°{data.sim.tick}
-        </span>
+        {t && (
+          <div className="flex items-center gap-3">
+            <span className={cx("flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-semibold ring-1",
+              stats.data?.sim.rush ? "bg-amber-400/15 text-amber-300 ring-amber-400/30" : "bg-emerald-400/10 text-emerald-300 ring-emerald-400/25")}>
+              <Radar className="h-3.5 w-3.5 animate-pulse" />
+              {stats.data?.sim.rush ? "Heure de pointe" : "Trafic fluide"}
+            </span>
+          </div>
+        )}
       </header>
 
-      {/* Statistiques clés */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          {
-            icon: GaugeCircle,
-            label: "Occupation réseau",
-            value: `${occPct} %`,
-            sub: `${t.occupied} occupées · ${t.reserved} réservées`,
-            cls: "text-cyan-300",
-          },
-          {
-            icon: Landmark,
-            label: "Recettes cumulées",
-            value: formatDA(data.revenue.total),
-            sub: `${data.revenue.byMethod.reduce((a, m) => a + m.n, 0)} transactions`,
-            cls: "text-emerald-300",
-          },
-          {
-            icon: Siren,
-            label: "Capteurs en panne",
-            value: String(t.defectiveSensors),
-            sub: "places exclues de l'assignation",
-            cls: t.defectiveSensors > 0 ? "text-rose-300" : "text-emerald-300",
-          },
-          {
-            icon: ShieldCheck,
-            label: "Places fiables",
-            value: String(t.assignable),
-            sub: `sur ${t.capacity} capteurs actifs`,
-            cls: "text-emerald-300",
-          },
-        ].map((c) => (
-          <div key={c.label} className="glass rounded-2xl p-4">
-            <c.icon className={cx("h-5 w-5", c.cls)} />
-            <p className="num-tick font-display mt-2 text-2xl font-bold text-slate-50">{c.value}</p>
-            <p className="text-[11px] font-medium text-slate-400">{c.label}</p>
-            <p className="text-[10px] text-slate-600">{c.sub}</p>
-          </div>
+      {/* Tabs */}
+      <div className="mb-5 flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+        {([
+          { k: "dashboard", l: "Tableau de bord", icon: GaugeCircle },
+          { k: "reservations", l: "Réservations", icon: Ticket },
+          { k: "users", l: "Utilisateurs", icon: Users },
+        ] as const).map((t) => (
+          <button key={t.k} onClick={() => setTab(t.k)}
+            className={cx("flex items-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-semibold transition-colors",
+              tab === t.k ? "bg-emerald-400/15 text-emerald-200" : "text-slate-500 hover:text-slate-300")}>
+            <t.icon className="h-4 w-4" /> {t.l}
+          </button>
         ))}
       </div>
 
-      {/* Graphiques BI */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className="glass rounded-2xl p-4">
-          <p className="mb-3 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
-            Occupation du réseau (%)
-          </p>
-          <div className="h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.history} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
-                <defs>
-                  <linearGradient id="occG" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#22d3ee" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
-                <XAxis dataKey="tick" tick={{ fill: "#475569", fontSize: 10 }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fill: "#475569", fontSize: 10 }} tickLine={false} axisLine={false} unit="%" />
-                <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} %`, "Occupation"]} labelFormatter={(l) => `Cycle ${l}`} />
-                <Area type="monotone" dataKey="occupancyPct" stroke="#22d3ee" strokeWidth={2.2} fill="url(#occG)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="glass rounded-2xl p-4">
-          <p className="mb-3 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
-            Recettes par mode de paiement (DA)
-          </p>
-          <div className="h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={data.revenue.byMethod.map((m) => ({ ...m, label: METHOD_META[m.method]?.label ?? m.method }))}
-                margin={{ top: 4, right: 8, bottom: 0, left: -10 }}
-              >
-                <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: "#94a3b8", fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fill: "#475569", fontSize: 10 }} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={tooltipStyle} formatter={(v, _n, item) => [`${formatDA(Number(v))} · ${item?.payload?.n ?? 0} tx`, "Recettes"]} />
-                <Bar dataKey="total" radius={[8, 8, 0, 0]}>
-                  {data.revenue.byMethod.map((m) => (
-                    <Cell key={m.method} fill={METHOD_META[m.method]?.color ?? "#64748b"} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      {/* Dashboard */}
+      {tab === "dashboard" && t && (
         <div className="space-y-4">
-          {/* Parcs */}
-          <div className="glass overflow-hidden rounded-2xl">
-            <p className="border-b border-white/5 px-5 py-3.5 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
-              Parcs surveillés
-            </p>
-            <div className="divide-y divide-white/5">
-              {data.lots.map((l) => {
-                const pct = l.stats.total ? ((l.stats.occupied + l.stats.reserved) / l.stats.total) * 100 : 0;
-                return (
-                  <div key={l.id} className="num-tick flex items-center gap-4 px-5 py-3 text-[12px]">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-slate-200">{l.name}</p>
-                      <p className="text-[10px] text-slate-600">{l.hourlyRate} DA/h</p>
-                    </div>
-                    <div className="hidden h-1.5 w-40 overflow-hidden rounded-full bg-white/5 sm:block">
-                      <div
-                        className={cx("h-full rounded-full transition-all", pct < 40 ? "bg-emerald-400" : pct < 75 ? "bg-amber-400" : "bg-rose-400")}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <span className="w-20 text-slate-400">{l.stats.assignable} fiables</span>
-                    <span className={cx("w-16 text-right font-semibold", l.stats.defective > 0 ? "text-rose-300" : "text-slate-600")}>
-                      {l.stats.defective > 0 ? `${l.stats.defective} HS` : "capteurs OK"}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Capteurs défectueux */}
-          <div className="glass overflow-hidden rounded-2xl">
-            <p className="flex items-center gap-2 border-b border-white/5 px-5 py-3.5 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
-              <Siren className="h-4 w-4 text-rose-300" />
-              Capteurs à problème — exclus de l'assignation
-            </p>
-            {data.defective.length === 0 ? (
-              <p className="px-5 py-6 text-center text-[12px] text-emerald-300">
-                Tous les capteurs répondent — réseau sain.
-              </p>
-            ) : (
-              <div className="divide-y divide-white/5">
-                {data.defective.map((s) => (
-                  <div key={s.id} className="flex items-center gap-3 px-5 py-2.5 text-[12px]">
-                    <span className="grid h-8 w-8 place-items-center rounded-lg bg-rose-500/10">
-                      <Zap className="h-4 w-4 text-rose-300" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-slate-200">
-                        {s.lotName} · place <b>{s.code}</b> <span className="text-slate-600">(zone {s.zone})</span>
-                      </p>
-                      <p className="text-[11px] text-rose-300/80">{s.sensorFaultReason ?? "Panne signalée"}</p>
-                    </div>
-                    <span className="num-tick rounded-full bg-white/5 px-2 py-1 text-[10px] text-slate-500">
-                      muet depuis {s.silentMin} min
-                    </span>
-                  </div>
-                ))}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { icon: GaugeCircle, label: "Occupation", value: `${t.occupied + t.reserved}/${t.capacity}`, cls: "text-cyan-300" },
+              { icon: Landmark, label: "Recettes", value: formatDA(stats.data?.revenue.total ?? 0), cls: "text-emerald-300" },
+              { icon: Siren, label: "Capteurs HS", value: String(t.defectiveSensors), cls: t.defectiveSensors > 0 ? "text-rose-300" : "text-emerald-300" },
+              { icon: ShieldCheck, label: "Places fiables", value: String(t.assignable), cls: "text-emerald-300" },
+            ].map((c) => (
+              <div key={c.label} className="glass rounded-2xl p-4">
+                <c.icon className={cx("h-5 w-5", c.cls)} />
+                <p className="num-tick font-display mt-2 text-2xl font-bold text-slate-50">{c.value}</p>
+                <p className="text-[11px] text-slate-400">{c.label}</p>
               </div>
-            )}
+            ))}
           </div>
-        </div>
-
-        <div className="space-y-4">
-          <SimPanel sim={data.sim} onDone={() => void mutate()} />
-
-          {/* Anti-fraude */}
-          <div className="glass rounded-2xl p-4 text-[12px]">
-            <p className="mb-2 flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
-              <ShieldAlert className="h-4 w-4 text-amber-400" />
-              Anti-fraude
-            </p>
-            <div className="num-tick space-y-1.5 text-slate-400">
-              <p className="flex justify-between">
-                <span>{data.fraud.userName}</span>
-                <b className={data.fraud.trustScore >= 70 ? "text-emerald-300" : "text-amber-300"}>
-                  {data.fraud.trustScore}/100
-                </b>
-              </p>
-              <p className="flex justify-between">
-                <span>Annulations dernière heure</span>
-                <b className={data.fraud.cancelsLastHour >= 3 ? "text-rose-300" : "text-slate-200"}>
-                  {data.fraud.cancelsLastHour}/3
-                </b>
-              </p>
-            </div>
-          </div>
-
-          {/* Journal d'audit */}
+          {stats.data?.sim && <SimPanel sim={stats.data.sim} onDone={() => stats.mutate()} />}
           <div className="glass rounded-2xl p-4">
-            <p className="mb-3 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
-              Journal d'audit — traçabilité
-            </p>
-            <div className="max-h-[380px] space-y-2.5 overflow-y-auto pr-1">
-              {data.events.map((e) => {
-                const st = eventStyle(e.kind);
-                return (
-                  <div key={e.id} className="flex items-start gap-2.5">
-                    <span className={cx("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg", st.cls)}>
-                      <st.icon className="h-3.5 w-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11.5px] leading-snug text-slate-300">{e.message}</p>
-                      <p className="num-tick mt-0.5 text-[9.5px] uppercase tracking-wide text-slate-600">
-                        {e.kind} · {new Date(e.createdAt).toLocaleTimeString("fr-DZ", { hour: "2-digit", minute: "2-digit" })}
-                      </p>
-                    </div>
+            <p className="mb-3 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">Journal d'audit</p>
+            <div className="max-h-[300px] space-y-2 overflow-y-auto">
+              {(stats.data?.events ?? []).map((e) => (
+                <div key={e.id} className="flex items-start gap-2 text-[12px]">
+                  <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                  <div>
+                    <p className="text-slate-300">{e.message}</p>
+                    <p className="text-[10px] text-slate-600">{e.kind} · {new Date(e.createdAt).toLocaleString("fr-DZ")}</p>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Reservations */}
+      {tab === "reservations" && (
+        <div className="glass overflow-hidden rounded-2xl">
+          <div className="border-b border-white/5 px-5 py-3.5 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
+            Toutes les réservations ({resSWR.data?.reservations.length ?? 0})
+          </div>
+          <div className="divide-y divide-white/5">
+            {(resSWR.data?.reservations ?? []).map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-[12px]">
+                <span className={cx("rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase", STATUS_COLORS[r.status] ?? "text-slate-400 bg-white/5")}>
+                  {r.status}
+                </span>
+                <span className="font-mono text-cyan-300">{r.code}</span>
+                <span className="text-slate-200">{r.lotName} · {r.spotCode}</span>
+                <span className="text-slate-500">{r.userName} ({r.userPlate})</span>
+                <span className="ml-auto num-tick text-slate-400">
+                  {r.amountFinal ? formatDA(r.amountFinal) : formatDA(r.amountEstimated)}
+                </span>
+                {(r.status === "pending" || r.status === "active") && (
+                  <div className="flex gap-1.5">
+                    <button onClick={() => adminAction(r.id, "complete")} disabled={busy !== null}
+                      className="flex items-center gap-1 rounded-lg bg-emerald-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-400/20">
+                      <CheckCircle2 className="h-3 w-3" /> Terminer
+                    </button>
+                    <button onClick={() => adminAction(r.id, "cancel")} disabled={busy !== null}
+                      className="flex items-center gap-1 rounded-lg bg-rose-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-400/20">
+                      <XCircle className="h-3 w-3" /> Annuler
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Users */}
+      {tab === "users" && (
+        <div className="glass overflow-hidden rounded-2xl">
+          <div className="border-b border-white/5 px-5 py-3.5 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">
+            Utilisateurs inscrits ({usersSWR.data?.users.length ?? 0})
+          </div>
+          <div className="divide-y divide-white/5">
+            {(usersSWR.data?.users ?? []).map((u) => (
+              <div key={u.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-[12px]">
+                <span className={cx("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                  u.role === "admin" ? "bg-amber-400/15 text-amber-300" : "bg-cyan-400/10 text-cyan-300")}>
+                  {u.role}
+                </span>
+                <span className="font-medium text-slate-200">{u.name}</span>
+                <span className="text-slate-500">{u.email}</span>
+                <span className="num-tick text-slate-600">{u.plate}</span>
+                <span className="ml-auto num-tick text-sm font-bold" style={{ color: u.trustScore >= 70 ? "#34d399" : u.trustScore >= 40 ? "#fbbf24" : "#fb7185" }}>
+                  {u.trustScore}/100
+                </span>
+                {u.role !== "admin" && (
+                  <button onClick={() => deleteUser(u.id, u.name)} disabled={busy !== null}
+                    className="flex items-center gap-1 rounded-lg bg-rose-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-400/20">
+                    <Trash2 className="h-3 w-3" /> Supprimer
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import useSWR from "swr";
 import {
   FileText,
   GaugeCircle,
   Home,
+  LogIn,
+  LogOut,
   Map as MapIcon,
   MapPin,
   Ticket,
+  User,
 } from "lucide-react";
-import { cx } from "@/lib/client";
+import { cx, fetcher, postJSON } from "@/lib/client";
 
 const ITEMS = [
   { href: "/", label: "Accueil", icon: Home },
@@ -23,6 +27,20 @@ const ITEMS = [
 
 export default function Nav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data, mutate } = useSWR<{ user: { name: string; email: string } | null }>(
+    "/api/auth/me",
+    fetcher,
+    { refreshInterval: 10000 },
+  );
+  const user = data?.user;
+
+  async function handleLogout() {
+    await postJSON("/api/auth/logout", {});
+    await mutate();
+    router.push("/");
+    router.refresh();
+  }
 
   return (
     <>
@@ -64,17 +82,54 @@ export default function Nav() {
           })}
         </nav>
 
-        <div className="flex flex-col items-center gap-1 text-center">
-          <span className="text-[9px] font-semibold uppercase tracking-widest text-slate-600">
-            UMMTO
-          </span>
-          <span className="text-[9px] text-slate-700">AQL · M1 ISI</span>
+        {/* Auth section */}
+        <div className="flex flex-col items-center gap-3 border-t border-white/5 pt-4">
+          {user ? (
+            <>
+              <div className="flex flex-col items-center gap-1">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-400/15 text-emerald-300">
+                  <User className="h-4 w-4" />
+                </span>
+                <span className="max-w-[70px] truncate text-[9px] font-medium text-emerald-300">
+                  {user.name.split(" ")[0]}
+                </span>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="flex flex-col items-center gap-1 text-slate-600 transition-colors hover:text-rose-400"
+                title="Se déconnecter"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="text-[8px]">Sortir</span>
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className={cx(
+                "flex flex-col items-center gap-1 rounded-xl px-3 py-2 transition-all",
+                pathname === "/login" || pathname === "/signup"
+                  ? "bg-emerald-400/15 text-emerald-300"
+                  : "text-slate-500 hover:text-emerald-300",
+              )}
+            >
+              <LogIn className="h-5 w-5" />
+              <span className="text-[9px] font-medium">Connexion</span>
+            </Link>
+          )}
+
+          <div className="flex flex-col items-center gap-1 text-center">
+            <span className="text-[9px] font-semibold uppercase tracking-widest text-slate-600">
+              UMMTO
+            </span>
+            <span className="text-[9px] text-slate-700">AQL · M1 ISI</span>
+          </div>
         </div>
       </aside>
 
       {/* Barre basse — mobile */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-white/5 bg-[#070b14]/95 py-2 backdrop-blur lg:hidden">
-        {ITEMS.map((item) => {
+        {ITEMS.slice(0, 4).map((item) => {
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           const Icon = item.icon;
@@ -92,6 +147,26 @@ export default function Nav() {
             </Link>
           );
         })}
+        {user ? (
+          <button
+            onClick={handleLogout}
+            className="flex flex-col items-center gap-1 px-3 py-1 text-slate-500"
+          >
+            <LogOut className="h-5 w-5" />
+            <span className="text-[9px]">Sortir</span>
+          </button>
+        ) : (
+          <Link
+            href="/login"
+            className={cx(
+              "flex flex-col items-center gap-1 px-3 py-1",
+              pathname === "/login" ? "text-emerald-300" : "text-slate-500",
+            )}
+          >
+            <LogIn className="h-5 w-5" />
+            <span className="text-[9px]">Connexion</span>
+          </Link>
+        )}
       </nav>
     </>
   );
