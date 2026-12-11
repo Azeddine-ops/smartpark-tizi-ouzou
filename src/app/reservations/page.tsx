@@ -244,7 +244,7 @@ export default function ReservationsPage() {
                             className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-500 px-4 py-2 text-[12px] font-bold text-slate-950 transition-transform hover:scale-105 disabled:opacity-50"
                           >
                             <Wallet className="h-3.5 w-3.5" />
-                            Payer & sortir
+                            Terminer & payer
                           </button>
                         )}
                         <button

@@ -2,10 +2,10 @@
  * Amorçage idempotent de la base SmartPark (jeu de données de démonstration).
  *
  * - 6 parcs de stationnement géolocalisés de Tizi-Ouzou, ancrés au graphe SIG ;
- * - ~300 places avec capteurs (≈ 35 % occupées au départ, quelques pannes) ;
- * - 1 conducteur de démonstration (score de confiance) ;
- * - historique de réservations/paiements (CIB, Edahabia, espèces) ;
- * - 24 snapshots d'occupation pour l'entrepôt de données.
+ * - ~310 places toutes libres au départ (mode réel) ;
+ * - comptes admin + clients de démonstration ;
+ * - aucun faux historique bloquant l'application ;
+ * - un snapshot initial cohérent (310 places disponibles).
  */
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -258,114 +258,37 @@ async function ensureSeededInner(): Promise<void> {
     const perZone = Math.ceil(lot.counts / lot.zones.length);
     for (const zone of lot.zones) {
       for (let i = 1; i <= perZone; i++) {
-        const r = Math.random();
-        const occupied = r < 0.34;
-        const defective = Math.random() < 0.02;
-        const heartAgo = defective
-          ? 6 * 60_000 + Math.random() * 30 * 60_000 // muet depuis 6–36 min
-          : 5_000 + Math.random() * 60_000;
         spotValues.push({
           lotId: lotRow.id,
           zone,
           code: `${zone.replace(/\s/g, "")[0]}-${String(i).padStart(2, "0")}`,
-          status: defective ? "maintenance" : occupied ? "occupied" : "free",
-          sensorOk: !defective,
-          sensorFaultReason: defective ? "Capteur sans signal" : null,
-          lastHeartbeat: new Date(now - heartAgo),
+          status: "free",
+          sensorOk: true,
+          sensorFaultReason: null,
+          lastHeartbeat: new Date(now),
         });
       }
     }
   }
   const spotRows = await db.insert(parkingSpots).values(spotValues).returning();
 
-  // Les comptes ont déjà été créés par ensureDemoAccounts()
-  const demoRows = await db.select().from(users).where(eq(users.email, "lylia@smartpark.dz")).limit(1);
-  const demo = demoRows[0];
-
-  // Historique : réservations terminées + paiements (pour les graphiques BI)
-  const methods = ["cib", "edahabia", "especes"] as const;
-  const resValues: (typeof reservations.$inferInsert)[] = [];
-  for (let i = 0; i < 16; i++) {
-    const li = Math.floor(Math.random() * lotRows.length);
-    const lot = lotRows[li];
-    const spot = spotRows.find((s) => s.lotId === lot.id)!;
-    const dur = [45, 60, 90, 120, 150, 180, 240][Math.floor(Math.random() * 7)];
-    const rush = Math.random() < 0.35;
-    const method = methods[Math.floor(Math.random() * methods.length)];
-    const q = quoteParking(lot.hourlyRate, dur, rush, method);
-    const created = new Date(now - (2 + Math.random() * 9) * 3_600_000);
-    const done = new Date(created.getTime() + dur * 60_000);
-    resValues.push({
-      code: `SP-HIST${String(i).padStart(2, "0")}`,
-      userId: demo.id,
-      spotId: spot.id,
-      lotId: lot.id,
-      status: "completed",
-      durationMin: dur,
-      amountEstimated: q.total,
-      amountFinal: q.total,
-      paymentMethod: method,
-      rushApplied: rush,
-      expiresAt: created,
-      checkedInAt: created,
-      completedAt: done,
-      createdAt: created,
-    });
-  }
-  const resRows = await db.insert(reservations).values(resValues).returning();
-  await db.insert(payments).values(
-    resRows.map((r) => ({
-      reservationId: r.id,
-      method: r.paymentMethod as (typeof methods)[number],
-      amount: r.amountFinal ?? 0,
-      status: "success" as const,
-      reference: `SP-HIST-${r.code.slice(7)}`,
-      cardLast4: r.paymentMethod === "especes" ? null : "4242",
-      createdAt: r.completedAt ?? r.createdAt,
-    })),
-  );
-
-  // Snapshots historiques (24 derniers cycles) — entrepôt BI
+  // État initial réel : aucune fausse réservation, aucun faux paiement
   const totalSpots = spotRows.length;
-  let occ = Math.round(totalSpots * 0.35);
-  let revenue = 0;
-  const snapValues: (typeof snapshots.$inferInsert)[] = [];
-  for (let t = 1; t <= 24; t++) {
-    const drift = [8, 9, 12, 17, 18].includes((t + 6) % 24) ? 22 : -8; // pics simulés
-    occ = Math.max(30, Math.min(totalSpots - 20, occ + drift + (Math.random() * 14 - 7)));
-    revenue += Math.round(150 + Math.random() * 700);
-    const occupied = Math.round(occ);
-    const reserved = Math.round(4 + Math.random() * 8);
-    const maintenance = 3 + Math.round(Math.random() * 3);
-    snapValues.push({
-      tick: t,
-      free: totalSpots - occupied - reserved - maintenance,
-      occupied,
-      reserved,
-      maintenance,
-      defective: 2 + Math.round(Math.random() * 4),
-      revenue,
-      createdAt: new Date(now - (24 - t) * 15 * 60_000),
-    });
-  }
-  await db.insert(snapshots).values(snapValues);
+  await db.insert(snapshots).values({
+    tick: 1,
+    free: totalSpots,
+    occupied: 0,
+    reserved: 0,
+    maintenance: 0,
+    defective: 0,
+    revenue: 0,
+    createdAt: new Date(now),
+  });
 
-  await db.insert(simState).values({ tick: 24, rushMode: "auto" });
+  await db.insert(simState).values({ tick: 1, rushMode: "auto" });
 
-  await db.insert(auditEvents).values([
-    {
-      kind: "system.seed",
-      message: "Réseau SmartPark initialisé : 6 parcs, capteurs IoT étalonnés, graphe SIG chargé.",
-    },
-    {
-      kind: "sensor.fault",
-      message: "Capteur défectueux détecté au Parking Central — place retirée de l'assignation.",
-      lotId: lotRows[0].id,
-    },
-    {
-      kind: "payment.success",
-      userId: demo.id,
-      message: "Paiement CIB accepté via passerelle SATIM — remise e-paiement appliquée.",
-    },
-  ]);
+  await db.insert(auditEvents).values({
+    kind: "system.seed",
+    message: "Réseau SmartPark initialisé en mode réel : 6 parcs, 310 places libres, comptes de démonstration prêts.",
+  });
 }

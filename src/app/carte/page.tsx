@@ -195,7 +195,6 @@ export default function CartePage() {
             </p>
           )}
 
-          {sim && <SimPanel sim={sim} onDone={refreshAll} />}
         </div>
 
         {/* Panneau latéral */}

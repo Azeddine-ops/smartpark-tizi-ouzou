@@ -19,7 +19,6 @@ import {
 import Link from "next/link";
 import { fetcher, postJSON, cx } from "@/lib/client";
 import { formatDA } from "@/lib/pricing";
-import SimPanel from "@/components/SimPanel";
 
 interface AuthUser {
   user: { id: number; name: string; role: string } | null;
@@ -162,8 +161,28 @@ export default function AdminPage() {
               </div>
             ))}
           </div>
-          {stats.data?.sim && <SimPanel sim={stats.data.sim} onDone={() => stats.mutate()} />}
           <div className="glass rounded-2xl p-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-4">
+              <div>
+                <p className="font-display text-sm font-bold text-slate-100">Administration réelle</p>
+                <p className="text-[12px] text-slate-500">Les chiffres changent uniquement par de vraies réservations, annulations et clôtures.</p>
+              </div>
+              <button
+                onClick={async () => {
+                  setBusy('reset');
+                  try {
+                    await postJSON('/api/admin/system/reset', {});
+                    await Promise.all([stats.mutate(), resSWR.mutate(), usersSWR.mutate()]);
+                  } finally {
+                    setBusy(null);
+                  }
+                }}
+                disabled={busy !== null}
+                className="rounded-xl bg-amber-400/15 px-4 py-2 text-[12px] font-bold text-amber-300 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-400/25 disabled:opacity-50"
+              >
+                Réinitialiser le système (310/310 libres)
+              </button>
+            </div>
             <p className="mb-3 font-display text-xs font-semibold uppercase tracking-widest text-slate-400">Journal d'audit</p>
             <div className="max-h-[300px] space-y-2 overflow-y-auto">
               {(stats.data?.events ?? []).map((e) => (
