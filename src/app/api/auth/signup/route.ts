@@ -3,9 +3,11 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { createSession } from "@/lib/auth";
+import { ensureSeeded } from "@/db/seed";
 
 export async function POST(req: Request) {
   try {
+    await ensureSeeded();
     const { name, email, password, plate, phone } = await req.json();
     if (!name || !email || !password || !plate) {
       return Response.json({ error: "Tous les champs obligatoires doivent être remplis" }, { status: 400 });

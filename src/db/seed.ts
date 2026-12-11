@@ -7,7 +7,7 @@
  * - historique de réservations/paiements (CIB, Edahabia, espèces) ;
  * - 24 snapshots d'occupation pour l'entrepôt de données.
  */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   auditEvents,
@@ -222,8 +222,29 @@ export async function ensureSeeded(): Promise<void> {
   }
 }
 
+const DEMO_ACCOUNTS = [
+  { name: "Administrateur SmartPark", email: "admin@smartpark.dz", password: "$2b$10$5uPlNuTW6BAjKYMFMJYFu.GCfB9aJpX2zyWqVkgQUQjEU2UkUkuWa", role: "admin" as const, plate: "ADMIN-000-00", phone: "+213 000 00 00 00", trustScore: 100 },
+  { name: "Lylia Hamitouche", email: "lylia@smartpark.dz", password: "$2b$10$gwME17DtEyiceAVocbAizOcnUjYE5/Up05zEblZSjgEeNud6VYloe", role: "client" as const, plate: "11426 · 116 · 15", phone: "+213 550 42 11 15", trustScore: 86 },
+  { name: "Karim Meziane", email: "karim@smartpark.dz", password: "$2b$10$mZw2qcJlZMUPjUSNPVcV3emjo8Bvn7ccnEuzVpuf8lNzCYl1nDApu", role: "client" as const, plate: "54321 · 200 · 15", phone: "+213 770 12 34 56", trustScore: 78 },
+  { name: "Amina Belkacem", email: "amina@smartpark.dz", password: "$2b$10$vkyZE0uOSglHSRQjysCyJ.K67OLH5ZCMqxuInisoxWy4z43uK2zVG", role: "client" as const, plate: "98765 · 116 · 15", phone: "+213 661 98 76 54", trustScore: 92 },
+];
+
+/** Crée (ou met à jour) les comptes de démonstration — idempotent. */
+async function ensureDemoAccounts(): Promise<void> {
+  for (const acc of DEMO_ACCOUNTS) {
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, acc.email)).limit(1);
+    if (existing.length === 0) {
+      await db.insert(users).values(acc);
+    } else {
+      // Met à jour le rôle et le mot de passe pour garantir l'accès
+      await db.update(users).set({ role: acc.role, password: acc.password, name: acc.name }).where(eq(users.email, acc.email));
+    }
+  }
+}
+
 async function ensureSeededInner(): Promise<void> {
   await ensureTables();
+  await ensureDemoAccounts();
   const existing = await db.select({ id: parkingLots.id }).from(parkingLots).limit(1);
   if (existing.length > 0) return;
 
@@ -257,30 +278,9 @@ async function ensureSeededInner(): Promise<void> {
   }
   const spotRows = await db.insert(parkingSpots).values(spotValues).returning();
 
-  // Admin (email: admin@smartpark.dz, password: admin2026)
-  await db.insert(users).values({
-    name: "Administrateur SmartPark",
-    email: "admin@smartpark.dz",
-    password: "$2b$10$YhA2p8.9IXVG6nCBMcXsweTnZvAxbrHtaWsnF4UZIYDhjst4R1k9m",
-    role: "admin",
-    plate: "ADMIN-000-00",
-    phone: "+213 000 00 00 00",
-    trustScore: 100,
-  });
-
-  // Client de démonstration (email: lylia@smartpark.dz, password: tizi2026)
-  const [demo] = await db
-    .insert(users)
-    .values({
-      name: "Lylia Hamitouche",
-      email: "lylia@smartpark.dz",
-      password: "$2b$10$YhA2p8.9IXVG6nCBMcXsweTnZvAxbrHtaWsnF4UZIYDhjst4R1k9m",
-      role: "client",
-      plate: "11426 · 116 · 15",
-      phone: "+213 550 42 11 15",
-      trustScore: 86,
-    })
-    .returning();
+  // Les comptes ont déjà été créés par ensureDemoAccounts()
+  const demoRows = await db.select().from(users).where(eq(users.email, "lylia@smartpark.dz")).limit(1);
+  const demo = demoRows[0];
 
   // Historique : réservations terminées + paiements (pour les graphiques BI)
   const methods = ["cib", "edahabia", "especes"] as const;
