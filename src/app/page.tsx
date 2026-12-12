@@ -2,17 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRef, useState } from "react";
 import useSWR from "swr";
 import { motion } from "framer-motion";
-import { toPng } from "html-to-image";
 import {
   ArrowRight,
   BadgeCheck,
   Banknote,
   BotMessageSquare,
   CreditCard,
-  Download,
   FileCheck2,
   FlaskConical,
   MapPinned,
@@ -105,28 +102,6 @@ const FEATURES = [
 export default function LandingPage() {
   const { data } = useSWR<Totals>("/api/parkings", fetcher, { refreshInterval: 8000 });
   const t = data?.totals;
-  const heroCardRef = useRef<HTMLDivElement>(null);
-  const [downloadingHero, setDownloadingHero] = useState(false);
-
-  async function downloadHeroImage() {
-    if (!heroCardRef.current) return;
-    try {
-      setDownloadingHero(true);
-      const dataUrl = await toPng(heroCardRef.current, {
-        cacheBust: true,
-        pixelRatio: 2,
-        backgroundColor: "#05080f",
-      });
-      const link = document.createElement("a");
-      link.download = "smartpark-accueil.png";
-      link.href = dataUrl;
-      link.click();
-    } catch (error) {
-      console.error("Download hero failed", error);
-    } finally {
-      setDownloadingHero(false);
-    }
-  }
 
   return (
     <div className="overflow-x-clip">
@@ -187,14 +162,6 @@ export default function LandingPage() {
               >
                 Salle de contrôle
               </Link>
-              <button
-                onClick={() => void downloadHeroImage()}
-                disabled={downloadingHero}
-                className="flex items-center gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/10 px-6 py-3.5 font-display text-sm font-semibold text-cyan-200 transition-colors hover:bg-cyan-400/20 disabled:opacity-50"
-              >
-                <Download className="h-4 w-4" />
-                {downloadingHero ? "Préparation..." : "Télécharger l’image d’accueil"}
-              </button>
             </motion.div>
 
             <motion.div
@@ -228,7 +195,7 @@ export default function LandingPage() {
             transition={{ delay: 0.15, duration: 0.7 }}
             className="relative"
           >
-            <div ref={heroCardRef} className="animate-float-y relative overflow-hidden rounded-[28px] border border-white/10 shadow-[0_40px_120px_rgba(2,8,23,0.8)]">
+            <div className="animate-float-y relative overflow-hidden rounded-[28px] border border-white/10 shadow-[0_40px_120px_rgba(2,8,23,0.8)]">
               <Image
                 src="/images/hero.jpg"
                 alt="Tizi-Ouzou la nuit — parkings intelligents"
