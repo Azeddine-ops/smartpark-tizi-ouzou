@@ -302,5 +302,40 @@ describe.skipIf(!process.env.DATABASE_URL)(
       );
       expect(cancel.status).toBe(200);
     }, 30_000);
+
+    it("bloque un compte sous le seuil de confiance 40 avec HTTP 429", async () => {
+      // Création d'un compte temporaire avec score 35 (< MIN_TRUST_SCORE = 40)
+      const [low] = await db
+        .insert(users)
+        .values({
+          name: "IT Low Trust",
+          email: `it-low-${STAMP}@smartpark.test`,
+          password: "not-used",
+          plate: `LOW-${STAMP}`,
+          trustScore: 35,
+        })
+        .returning();
+
+      try {
+        await setSession(low.id);
+        const res = await createReservation(
+          postRequest("/api/reservations", { lotId, durationMin: 60 }),
+        );
+        expect(res.status).toBe(429);
+        const body = (await res.json()) as { error: string };
+        expect(body.error).toMatch(/confiance/i);
+
+        // Aucune réservation ne doit avoir été créée pour ce compte
+        const created = await db
+          .select({ id: reservations.id })
+          .from(reservations)
+          .where(eq(reservations.userId, low.id));
+        expect(created.length).toBe(0);
+      } finally {
+        await db.execute(sql`DELETE FROM audit_events WHERE user_id = ${low.id}`);
+        await db.delete(users).where(eq(users.id, low.id));
+        await setSession(userAId);
+      }
+    }, 30_000);
   },
 );

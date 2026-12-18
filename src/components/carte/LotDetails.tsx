@@ -110,8 +110,11 @@ export default function LotDetails({
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [fraud, setFraud] = useState<string | null>(null);
   const countdown = useCountdown(success?.expiresAt ?? null);
-  const auth = useSWR<{ user: { name: string } | null }>("/api/auth/me", fetcher);
+  const auth = useSWR<{
+    user: { name: string; trustScore: number; restricted: boolean } | null;
+  }>("/api/auth/me", fetcher);
   const isLoggedIn = !!auth.data?.user;
+  const isRestricted = !!auth.data?.user?.restricted;
 
   // réinitialise les états lors du changement de parc
   useEffect(() => {
@@ -260,16 +263,37 @@ export default function LotDetails({
         </div>
       </div>
 
+      {/* Bannière compte restreint (score < 40) */}
+      {isLoggedIn && isRestricted && (
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-500/10 p-4 text-[12px] text-rose-200">
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
+          <div>
+            <p className="font-display font-bold">Compte restreint — score {auth.data?.user?.trustScore}/100</p>
+            <p className="mt-1 leading-relaxed text-rose-200/85">
+              Votre score de confiance est inférieur au seuil de 40. Les nouvelles réservations sont bloquées
+              (anti-fausse demande). Vous pouvez consulter et régler vos réservations existantes.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Actions */}
       <div className="mt-4 flex gap-2">
         {isLoggedIn ? (
           <button
             onClick={() => void reserve()}
-            disabled={busy || st.assignable === 0}
+            disabled={busy || isRestricted || st.assignable === 0}
+            title={isRestricted ? "Compte restreint (score < 40)" : undefined}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-4 py-3 font-display text-sm font-bold text-slate-950 shadow-[0_8px_30px_rgba(52,211,153,0.35)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <BadgeCheck className="h-4 w-4" />
-            {busy ? "Attribution…" : st.assignable === 0 ? "Aucune place fiable" : "Réserver une place fiable"}
+            {isRestricted
+              ? "Compte restreint"
+              : busy
+                ? "Attribution…"
+                : st.assignable === 0
+                  ? "Aucune place fiable"
+                  : "Réserver une place fiable"}
           </button>
         ) : (
           <Link

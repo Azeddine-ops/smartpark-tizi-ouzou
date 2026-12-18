@@ -802,8 +802,8 @@ Fichiers : 6 passés sur 6
   reliability.test.ts .... 13 tests
   chatbot.test.ts ........ 10 tests
   authorization.test.ts .. 6 tests
-  api-integration.test.ts  6 tests
-Tests : 52 passés sur 52
+  api-integration.test.ts  7 tests
+Tests : 53 passés sur 53
 Échecs : 0   (sortie réelle)`}</pre>
             <p className="mt-3 text-sm text-slate-600">Aucune capture de terminal n’est stockée dans le dépôt ; la sortie ci-dessus est celle réellement obtenue, sans image inventée.</p>
           </div>
@@ -819,12 +819,12 @@ Tests : 52 passés sur 52
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">Tests d’intégration — 6 cas</p>
+            <p className="font-bold text-slate-900">Tests d’intégration — 7 cas</p>
             <p className="mt-2 leading-7 text-slate-700">
               Exécutent les <b>vrais handlers de routes Next.js</b> contre la vraie base PostgreSQL, avec la session
               simulée par mock de <code>next/headers</code> : 401 sans session, 403 anti-IDOR, cycle complet
-              réservation → check-in → paiement, 400/404 sur identifiants. La suite s’ignore automatiquement si
-              <code> DATABASE_URL</code> est absent.
+              réservation → check-in → paiement, 400/404 sur identifiants, et <b>blocage HTTP 429 d’un compte au score
+              de confiance 35 (&lt; 40)</b>. La suite s’ignore automatiquement si <code>DATABASE_URL</code> est absent.
             </p>
           </div>
         </div>
@@ -893,8 +893,14 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
               sans vérifier la propriété. Le contrôle <code>canModifyReservation()</code> impose désormais que
               <code> actor.id === reservation.userId</code> ou <code>actor.role === "admin"</code>, renvoie 403 et
               journalise <code>security.denied</code>.</li>
-            <li>• Vérifié par 6 tests unitaires (<code>authorization.test.ts</code>) et 6 tests d’intégration
-              couvrant 401 (sans session), 403 (tiers), 200 (propriétaire et admin), 400 et 404.</li>
+            <li>• <b>Restriction du compte sous le seuil de confiance 40 — vérifiée réelle :</b> <code>MIN_TRUST_SCORE = 40</code>
+              dans <code>reliability.ts</code> ; <code>assessFraud()</code> bloque avec le flag <code>low-trust</code>
+              et <code>POST /api/reservations</code> renvoie HTTP 429. Le statut est aussi exposé via
+              <code> /api/auth/me</code> (<code>restricted</code>) et l’interface désactive le bouton de réservation
+              avec un bandeau « Compte restreint ». Un test unitaire (<code>trustScore: 35</code> → bloqué) et un test
+              d’intégration HTTP (compte à 35 → 429, aucune réservation créée) le prouvent.</li>
+            <li>• Vérifié par 6 tests unitaires d’autorisation et 7 tests d’intégration
+              couvrant 401 (sans session), 403 (tiers), 200 (propriétaire et admin), 400, 404 et 429 (score &lt; 40).</li>
             <li>• Reste non couvert : aucun journal CSRF dédié ni protection anti-rottage de rate limiting n’est présent.</li>
           </ul>
         </div>
@@ -911,7 +917,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
             <tbody>
               {[
                 ["Performance", "API : latence moyenne < 50 ms et p99 < 100 ms à 10 connexions ; page < 20 ms", "Mesuré (autocannon) : API moy. 24,8 ms / p99 69 ms ; page /carte moy. 6,2 ms / p99 16 ms ; 0 erreur sur 5 s"],
-                ["Sécurité", "bcrypt, JWT 24 h, rôles admin/client, propriété des réservations", "Vérifiée par 6 tests unitaires + 6 tests d’intégration (401/403/200/400/404)"],
+                ["Sécurité", "bcrypt, JWT 24 h, rôles admin/client, propriété des réservations, seuil confiance 40", "Vérifiée par 6 tests d’autorisation + 7 tests d’intégration (401/403/429/200/400/404)"],
                 ["Fiabilité", "Capteur muet après 10 min ; capteur défectueux exclu ; code unique", "Couverte par reliability.test.ts (13 cas)"],
                 ["Disponibilité", "Prototype exécutable après build et démarrage", "Vérifié : build OK et /api/health répond {ok:true} ; pas de sondes d’uptime externe"],
                 ["Maintenabilité", "Logique métier isolée, modules documentés", "Vérifiée par l’arborescence et la génération TypeDoc (0 erreur)"],
@@ -1014,7 +1020,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
               ["Développement du prototype", "Sections 1, 9, 10 et 18", "Satisfait"],
               ["Tests unitaires", "Sections 11 et 16", "Satisfait"],
               ["Documentation technique", "Sections 11 et 17", "Satisfait"],
-              ["Exécution valide de l'application", "Build OK, /api/health = {ok:true}, 52 tests au vert, mesure de charge sans erreur", "Satisfait"],
+              ["Exécution valide de l'application", "Build OK, /api/health = {ok:true}, 53 tests au vert, mesure de charge sans erreur", "Satisfait"],
               ["Captures d’écran réelles des interfaces", "5 captures réelles dans public/images/screens (Fig. 7-11)", "Satisfait"],
               ["Livrable DOCX modifiable", "Rapport HTML imprimable présent ; aucun DOCX généré dans le dépôt", "Partiel"],
             ].map((row, i) => (
@@ -1036,9 +1042,9 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
             <h3 className="font-bold text-slate-900">Modifications réellement effectuées</h3>
             <ul className="mt-3 space-y-2 leading-7">
               <li>• pages 15 à 20 réellement ajoutées et vérifiées contre le code source ;</li>
-              <li>• <b>vulnérabilité IDOR corrigée</b> dans <code>PATCH /api/reservations/[id]</code> + 12 tests (6 unitaires d’autorisation + 6 d’intégration) couvrant 401/403/200/400/404 ;</li>
+              <li>• <b>vulnérabilité IDOR corrigée</b> dans <code>PATCH /api/reservations/[id]</code> + 13 tests (6 unitaires d’autorisation + 7 d’intégration) couvrant 401/403/429/200/400/404 ;</li>
               <li>• <b>bug de deadlock (SQL 40P01) corrigé</b> dans <code>refreshHeartbeats()</code> (SKIP LOCKED) : 42 réponses 500 sur 60 avant, 0 après ;</li>
-              <li>• 6 tests d’intégration réels contre PostgreSQL ajoutés (52 tests au total, 6 fichiers) ;</li>
+              <li>• 7 tests d’intégration réels contre PostgreSQL ajoutés (53 tests au total, 6 fichiers) ;</li>
               <li>• commande <code>npm run docs</code> scriptée et exécutée avec succès (0 erreur) ;</li>
               <li>• 5 captures d’écran réelles du prototype ajoutées (Fig. 7-11) ;</li>
               <li>• mesure de charge réelle effectuée avec autocannon ; MLD complété par les règles de suppression ;</li>

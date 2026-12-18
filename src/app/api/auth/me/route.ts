@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSeeded } from "@/db/seed";
+import { MIN_TRUST_SCORE } from "@/lib/reliability";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export async function GET() {
       plate: user.plate,
       phone: user.phone,
       trustScore: user.trustScore,
+      // Un compte sous le seuil de confiance ne peut plus créer de réservation.
+      restricted: user.trustScore < MIN_TRUST_SCORE,
+      minTrustScore: MIN_TRUST_SCORE,
     },
   });
 }
