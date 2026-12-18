@@ -175,9 +175,6 @@ export default function LotDetails({
       </p>
       <h3 className="font-display mt-1 text-xl font-bold text-slate-50">{lot.name}</h3>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-        <span className="flex items-center gap-1">
-          <Clock4 className="h-3 w-3" /> {String(lot.openHour).padStart(2, "0")}:00 – {String(lot.closeHour).padStart(2, "0")}:00
-        </span>
         {lot.features.map((f) => (
           <span key={f} className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5">
             {f}
@@ -189,22 +186,18 @@ export default function LotDetails({
       <div className="mt-4">
         <div className="flex h-2.5 overflow-hidden rounded-full bg-white/5">
           <span className="bg-rose-400/80" style={{ width: `${(st.occupied / st.total) * 100}%` }} />
-          <span className="bg-amber-400/80" style={{ width: `${(st.reserved / st.total) * 100}%` }} />
-          <span className="bg-violet-400/70" style={{ width: `${(st.maintenance / st.total) * 100}%` }} />
           <span className="bg-emerald-400/80" style={{ width: `${(st.free / st.total) * 100}%` }} />
         </div>
-        <div className="num-tick mt-2 grid grid-cols-4 gap-1 text-center text-[10px] text-slate-500">
+        <div className="num-tick mt-2 grid grid-cols-2 gap-1 text-center text-[10px] text-slate-500">
           <span><b className="block text-sm text-emerald-300">{st.free}</b>libres</span>
           <span><b className="block text-sm text-rose-300">{st.occupied}</b>occupées</span>
-          <span><b className="block text-sm text-amber-300">{st.reserved}</b>réservées</span>
-          <span><b className="block text-sm text-violet-300">{st.maintenance}</b>maintenance</span>
         </div>
         <div className="mt-2 flex items-center gap-2 rounded-lg border border-cyan-400/20 bg-cyan-400/5 px-3 py-2 text-[11px] text-cyan-200">
           <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-300" />
           <span>
             <b className="num-tick">{st.assignable}</b> places certifiées fiables
             {st.defective > 0 && (
-              <> — {st.defective} capteur(s) en panne : places exclues de l'assignation</>
+              <> — {st.defective} capteur(s) en panne : places retirées du service</>
             )}
           </span>
         </div>

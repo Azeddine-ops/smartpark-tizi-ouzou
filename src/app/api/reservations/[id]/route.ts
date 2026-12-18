@@ -33,6 +33,7 @@ import {
   trustDeltaForEvent,
 } from "@/lib/reliability";
 import { cancelsLastHour, getDemoUser } from "@/lib/server";
+import { canModifyReservation, OWNERSHIP_DENIED } from "@/lib/authorization";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,18 @@ export async function PATCH(
   if (!row) return Response.json({ error: "Réservation introuvable" }, { status: 404 });
   const { reservation: r, lot, spot } = row;
   const now = new Date();
+
+  // ---------- CONTRÔLE DE PROPRIÉTÉ (anti-IDOR) ----------
+  // Un client ne peut modifier que SES réservations ; un admin, toutes.
+  if (!canModifyReservation(user, r)) {
+    await db.insert(auditEvents).values({
+      kind: "security.denied",
+      userId: user.id,
+      lotId: r.lotId,
+      message: `Tentative d'accès interdit à la réservation ${r.code} (propriétaire: user #${r.userId}).`,
+    });
+    return Response.json({ error: OWNERSHIP_DENIED }, { status: 403 });
+  }
 
   // ---------- CHECK-IN (scan portail / QR) ----------
   if (action === "checkin") {

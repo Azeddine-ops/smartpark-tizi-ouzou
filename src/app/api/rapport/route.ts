@@ -403,13 +403,12 @@ Points forts du projet :
               Rôles des membres du groupe
 ═══════════════════════════════════════════════════════════
 
-  • Amara Azeddine     : Chef de projet, développement
-                         full-stack, déploiement
-  • Tamazirt Walid     : Algorithme SIG/Dijkstra, tests geo
-  • Lotfi Ouhachi      : Base de données, conception MLD
-  • Medjani Rezzak     : Système de paiement, tests pricing
-  • Moula Idir         : Anti-fraude, fiabilité capteurs
-  • Abakar Radjab      : Chatbot Sahbi, documentation TypeDoc
+  • Amara Azeddine     : Chef de projet, full-stack, déploiement,
+                         intégration BDD / Neon
+  • Tamazirt Walid     : Algorithme SIG/Dijkstra, logique géographique
+  • Medjani Rezzak     : Réservation, QR code, paiement, flux métier
+  • Moula Idir         : Anti-fraude, fiabilité capteurs, support MLD
+  • Abakar Radjab      : Chatbot Sahbi, documentation TypeDoc, support rapport
 
 ═══════════════════════════════════════════════════════════
                         FIN DU RAPPORT

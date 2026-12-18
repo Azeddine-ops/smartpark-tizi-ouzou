@@ -13,7 +13,6 @@ import { fetcher, cx } from "@/lib/client";
 import ParkingMap, { type MapLot, type MapRoute } from "@/components/map/ParkingMap";
 import LotDetails, { type LotDetailData } from "@/components/carte/LotDetails";
 import RecommendList, { type RecItem } from "@/components/carte/RecommendList";
-import SimPanel from "@/components/SimPanel";
 
 interface ParkingsResp {
   lots: Array<{

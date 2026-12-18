@@ -9,7 +9,7 @@ import { parkingLots, parkingSpots } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
 import { sensorHealth } from "@/lib/reliability";
 import { lotStatsById } from "@/lib/server";
-import { sweepExpired } from "@/lib/simulation";
+import { refreshHeartbeats, sweepExpired } from "@/lib/simulation";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,7 @@ export async function GET(
 ) {
   await ensureSeeded();
   await sweepExpired();
+  await refreshHeartbeats();
   const { id } = await ctx.params;
   const lotId = Number(id);
   if (!Number.isFinite(lotId)) {

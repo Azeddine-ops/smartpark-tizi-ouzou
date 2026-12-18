@@ -245,6 +245,39 @@ export async function sweepExpired(now: Date = new Date()): Promise<number> {
   return stale.length;
 }
 
+/**
+ * Battement périodique des capteurs sains (heartbeat IoT).
+ *
+ * Modélise le signal régulier envoyé par un capteur opérationnel : seuls les
+ * capteurs signalés `sensor_ok` battent — un capteur en panne ne reçoit jamais
+ * de battement et reste donc exclu de l'assignation (garantie zéro place fantôme).
+ *
+ * Ne modifie PAS l'occupation : les compteurs ne changent que par de vraies
+ * réservations / annulations / clôtures. Sans ce battement, tous les capteurs
+ * deviendraient "stale" après 10 min sans requête et le parc deviendrait
+ * intégralement non attribuable.
+ */
+export async function refreshHeartbeats(): Promise<number> {
+  // `FOR UPDATE SKIP LOCKED` : cette mise à jour ne doit JAMAIS attendre un
+  // verrou détenu par une transaction de réservation. Sans cela, la mise à jour
+  // de toutes les lignes entrait en deadlock (code SQL 40P01) sous charge
+  // concurrente et faisait échouer les lectures avec une HTTP 500.
+  // L'abaissement du seuil à 30 s limite aussi le nombre de lignes écrites.
+  const res = await db.execute<{ id: number }>(sql`
+    UPDATE parking_spots
+    SET last_heartbeat = now()
+    WHERE id IN (
+      SELECT id FROM parking_spots
+      WHERE sensor_ok = true
+        AND last_heartbeat < now() - interval '30 seconds'
+      ORDER BY id
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING id
+  `);
+  return res.rows.length;
+}
+
 export async function setRushMode(mode: "auto" | "on" | "off") {
   const sim = await getSimState();
   await db.update(simState).set({ rushMode: mode }).where(eq(simState.id, sim.id));

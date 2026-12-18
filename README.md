@@ -6,7 +6,7 @@
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Drizzle%20ORM-336791)
-![Tests](https://img.shields.io/badge/Vitest-40%20tests%20passent-success)
+![Tests](https://img.shields.io/badge/Vitest-52%20tests%20passent-success)
 ![Docs](https://img.shields.io/badge/TypeDoc-g%C3%A9n%C3%A9r%C3%A9e-blue)
 
 ## Fonctionnalités
@@ -44,7 +44,8 @@ npm run build && npm run start
 ## Qualité
 
 ```bash
-npx vitest run   # 40 tests unitaires (géo, tarifs, fiabilité, anti-fraude, chatbot)
+npx vitest run   # 52 tests : 46 unitaires + 6 d'intégration (géo, tarifs, fiabilité, anti-fraude, chatbot, autorisation, routes API)
+npm run docs     # régénère la documentation TypeDoc dans public/docs
 ```
 
 Documentation technique générée (TypeDoc) : `/docs/index.html`.

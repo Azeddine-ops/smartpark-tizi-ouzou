@@ -9,7 +9,7 @@ import { listLotsWithStats, getDemoUser } from "@/lib/server";
 import {
   effectiveRush,
   getSimState,
-  maybeAutoTick,
+  refreshHeartbeats,
   sweepExpired,
 } from "@/lib/simulation";
 
@@ -18,6 +18,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   await ensureSeeded();
   await sweepExpired();
+  // Battement des capteurs sains : ne change pas les compteurs,
+  // mais sans lui toutes les places deviendraient "stale" après 10 min.
+  await refreshHeartbeats();
   // Les chiffres ne changent que par les réservations réelles des clients
 
   const [lots, sim, user] = await Promise.all([

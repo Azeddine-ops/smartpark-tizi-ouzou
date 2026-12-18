@@ -77,16 +77,18 @@ const AGG_SQL = sql<{
 }>`
   SELECT
     lot_id,
-    COUNT(*)::int                                        AS total,
-    COUNT(*) FILTER (WHERE status = 'free')::int         AS free,
-    COUNT(*) FILTER (WHERE status = 'occupied')::int     AS occupied,
-    COUNT(*) FILTER (WHERE status = 'reserved')::int     AS reserved,
-    COUNT(*) FILTER (WHERE status = 'maintenance')::int  AS maintenance,
-    COUNT(*) FILTER (WHERE sensor_ok = false)::int       AS defective,
-    COUNT(*) FILTER (
-      WHERE status = 'free' AND sensor_ok = true
-        AND last_heartbeat > now() - interval '10 minutes'
-    )::int                                               AS assignable
+    COUNT(*)::int AS total,
+    /*
+     * Côté interface client, on considère comme « libres » uniquement les
+     * places effectivement attribuables (libres + capteur déclaré OK).
+     * Cela évite la contradiction visuelle « 40 libres / 0 certifiées fiables ».
+     */
+    COUNT(*) FILTER (WHERE status = 'free' AND sensor_ok = true)::int AS free,
+    COUNT(*) FILTER (WHERE status = 'occupied')::int AS occupied,
+    COUNT(*) FILTER (WHERE status = 'reserved')::int AS reserved,
+    COUNT(*) FILTER (WHERE status = 'maintenance')::int AS maintenance,
+    COUNT(*) FILTER (WHERE sensor_ok = false)::int AS defective,
+    COUNT(*) FILTER (WHERE status = 'free' AND sensor_ok = true)::int AS assignable
   FROM parking_spots
   GROUP BY lot_id
 `;

@@ -14,7 +14,7 @@ import { routeToSvgPath, findRoute, getNode, rushInfo } from "@/lib/geo";
 import { quoteParking } from "@/lib/pricing";
 import { ensureSeeded } from "@/db/seed";
 import { listLotsWithStats } from "@/lib/server";
-import { effectiveRush, getSimState } from "@/lib/simulation";
+import { effectiveRush, getSimState, refreshHeartbeats } from "@/lib/simulation";
 
 export const dynamic = "force-dynamic";
 
