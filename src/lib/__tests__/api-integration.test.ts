@@ -38,8 +38,13 @@ import { parkingSpots, reservations, users } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
 import { refreshHeartbeats } from "@/lib/simulation";
 import { createSession } from "@/lib/auth";
+import { GET as getReceipt } from "@/app/api/reservations/[id]/receipt/route";
 import { POST as createReservation } from "@/app/api/reservations/route";
 import { PATCH as patchReservation } from "@/app/api/reservations/[id]/route";
+import { GET as adminStats } from "@/app/api/admin/stats/route";
+import { POST as simulate } from "@/app/api/simulate/route";
+import { PATCH as agentConfirmCash } from "@/app/api/agent/reservations/[id]/route";
+import { GET as agentOverview } from "@/app/api/agent/overview/route";
 
 const STAMP = Date.now();
 const EMAIL_A = `it-a-${STAMP}@smartpark.test`;
@@ -261,6 +266,145 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(finalRes[0].amountFinal).toBeGreaterThan(0);
     }, 30_000);
 
+    it("respecte la zone choisie (Nord/Sud) et refuse une zone inconnue", async () => {
+      await setSession(userAId);
+
+      // Zone du parking de test qui possède au moins une place fiable
+      const zoneRes = await db.execute<{ zone: string }>(sql`
+        SELECT zone FROM parking_spots
+        WHERE lot_id = ${lotId} AND status = 'free' AND sensor_ok = true
+          AND last_heartbeat > now() - interval '10 minutes'
+        GROUP BY zone ORDER BY COUNT(*) DESC LIMIT 1
+      `);
+      const wantedZone = zoneRes.rows[0].zone;
+
+      const created = await createReservation(
+        postRequest("/api/reservations", { lotId, durationMin: 60, zone: wantedZone }),
+      );
+      expect(created.status).toBe(201);
+      const payload = (await created.json()) as {
+        reservation: { id: number; zone: string };
+      };
+      // La place attribuée est bien dans la zone demandée
+      expect(payload.reservation.zone).toBe(wantedZone);
+
+      const cancel = await patchReservation(
+        patchRequest({ action: "cancel" }),
+        ctx(payload.reservation.id),
+      );
+      expect(cancel.status).toBe(200);
+      // Neutralise cette annulation de test pour ne pas pénaliser les tests suivants
+      await db.execute(
+        sql`DELETE FROM audit_events WHERE user_id = ${userAId} AND kind = 'reservation.cancel'`,
+      );
+
+      // Zone inexistante → 400
+      const bad = await createReservation(
+        postRequest("/api/reservations", { lotId, durationMin: 60, zone: "Zone-Inexistante" }),
+      );
+      expect(bad.status).toBe(400);
+    }, 30_000);
+
+    it("paiement espèces : le client demande, seul l'agent du parking confirme et génère le reçu", async () => {
+      await setSession(userAId);
+
+      // 1. Réservation + check-in
+      const created = await createReservation(
+        postRequest("/api/reservations", { lotId, durationMin: 60 }),
+      );
+      expect(created.status).toBe(201);
+      const { reservation } = (await created.json()) as {
+        reservation: { id: number; spotId: number };
+      };
+      const checkin = await patchReservation(patchRequest({ action: "checkin" }), ctx(reservation.id));
+      expect(checkin.status).toBe(200);
+
+      // 2. Le client choisit « espèces » : demande seulement, PAS de paiement complété
+      const cash = await patchReservation(
+        patchRequest({ action: "checkout", method: "especes" }),
+        ctx(reservation.id),
+      );
+      expect(cash.status).toBe(200);
+      const cashBody = (await cash.json()) as { pending: boolean; status: string; receipt?: unknown };
+      expect(cashBody.pending).toBe(true);
+      expect(cashBody.status).toBe("awaiting_cash");
+      expect(cashBody.receipt).toBeUndefined();
+
+      const afterRequest = await db
+        .select({ status: reservations.status, amountFinal: reservations.amountFinal })
+        .from(reservations)
+        .where(eq(reservations.id, reservation.id))
+        .limit(1);
+      expect(afterRequest[0].status).toBe("awaiting_cash");
+      expect(afterRequest[0].amountFinal).toBeNull();
+
+      // 3. Le client ne peut PAS confirmer lui-même l'encaissement (403)
+      const selfConfirm = await agentConfirmCash(
+        patchRequest({ action: "confirm_cash" }),
+        ctx(reservation.id),
+      );
+      expect(selfConfirm.status).toBe(403);
+
+      // 4. Un autre client non plus (403)
+      await setSession(userBId);
+      const otherConfirm = await agentConfirmCash(
+        patchRequest({ action: "confirm_cash" }),
+        ctx(reservation.id),
+      );
+      expect(otherConfirm.status).toBe(403);
+
+      // 5. L'agent du parking affecté confirme → completed + reçu
+      const agentRow = await db.execute<{ id: number }>(sql`
+        SELECT id FROM users WHERE role = 'agent' AND assigned_lot_id = ${lotId} LIMIT 1
+      `);
+      const agentId = Number(agentRow.rows[0].id);
+      await setSession(agentId);
+
+      const overviewRes = await agentOverview();
+      expect(overviewRes.status).toBe(200);
+      const overview = (await overviewRes.json()) as { pendingCash: Array<{ reservationId: number }> };
+      expect(overview.pendingCash.some((p) => p.reservationId === reservation.id)).toBe(true);
+
+      const confirmed = await agentConfirmCash(
+        patchRequest({ action: "confirm_cash" }),
+        ctx(reservation.id),
+      );
+      expect(confirmed.status).toBe(200);
+      const confirmedBody = (await confirmed.json()) as {
+        receipt: { reference: string; method: string; cashier: string | null; amount: number };
+      };
+      expect(confirmedBody.receipt.method).toBe("especes");
+      expect(confirmedBody.receipt.reference).toMatch(/^SP-ESP-/);
+      expect(confirmedBody.receipt.cashier).toBeTruthy();
+      expect(confirmedBody.receipt.amount).toBeGreaterThan(0);
+
+      // Double confirmation refusée
+      const again = await agentConfirmCash(
+        patchRequest({ action: "confirm_cash" }),
+        ctx(reservation.id),
+      );
+      expect(again.status).toBe(409);
+
+      // 6. Le client propriétaire récupère son reçu ; un autre client est refusé
+      await setSession(userAId);
+      const receiptRes = await getReceipt(
+        new Request(`http://localhost/api/reservations/${reservation.id}/receipt`),
+        ctx(reservation.id),
+      );
+      expect(receiptRes.status).toBe(200);
+      const receiptBody = (await receiptRes.json()) as { receipt: { reference: string; cashier: string | null } };
+      expect(receiptBody.receipt.reference).toBe(confirmedBody.receipt.reference);
+      expect(receiptBody.receipt.cashier).toBeTruthy();
+
+      await setSession(userBId);
+      const deniedReceipt = await getReceipt(
+        new Request(`http://localhost/api/reservations/${reservation.id}/receipt`),
+        ctx(reservation.id),
+      );
+      expect(deniedReceipt.status).toBe(403);
+      await setSession(userAId);
+    }, 30_000);
+
     it("renvoie 404 pour une réservation inexistante", async () => {
       await setSession(userAId);
       const res = await patchReservation(
@@ -301,6 +445,31 @@ describe.skipIf(!process.env.DATABASE_URL)(
         ctx(body.reservation.id),
       );
       expect(cancel.status).toBe(200);
+    }, 30_000);
+
+    it("réserve les routes d'administration aux administrateurs (403 client, 200 admin)", async () => {
+      // 1. Un client ne peut ni lire les statistiques ni piloter la simulation
+      await setSession(userAId);
+      const statsDenied = await adminStats();
+      expect(statsDenied.status).toBe(403);
+      const simDenied = await simulate(
+        postRequest("/api/simulate", { action: "rush", mode: "auto" }),
+      );
+      expect(simDenied.status).toBe(403);
+
+      // 2. Un visiteur sans session est aussi refusé
+      cookieJar.clear();
+      const anon = await adminStats();
+      expect(anon.status).toBe(403);
+
+      // 3. L'administrateur accède aux deux routes
+      await setSession(adminId);
+      const statsOk = await adminStats();
+      expect(statsOk.status).toBe(200);
+      const simOk = await simulate(
+        postRequest("/api/simulate", { action: "rush", mode: "auto" }),
+      );
+      expect(simOk.status).toBe(200);
     }, 30_000);
 
     it("bloque un compte sous le seuil de confiance 40 avec HTTP 429", async () => {

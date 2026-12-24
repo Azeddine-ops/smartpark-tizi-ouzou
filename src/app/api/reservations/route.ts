@@ -105,6 +105,20 @@ export async function POST(req: Request) {
   const lot = await db.select().from(parkingLots).where(eq(parkingLots.id, lotId)).limit(1);
   if (!lot[0]) return Response.json({ error: "Parking introuvable" }, { status: 404 });
 
+  // Zone demandée : elle doit exister dans ce parking (ex. Nord / Sud)
+  if (zone) {
+    const zoneRows = await db.execute<{ zone: string }>(sql`
+      SELECT DISTINCT zone FROM parking_spots WHERE lot_id = ${lotId}
+    `);
+    const known = zoneRows.rows.map((r) => r.zone);
+    if (!known.includes(zone)) {
+      return Response.json(
+        { error: `Zone « ${zone} » inconnue pour ${lot[0].name}. Zones disponibles : ${known.join(", ")}.` },
+        { status: 400 },
+      );
+    }
+  }
+
   const [cancels, actives] = await Promise.all([
     cancelsLastHour(user.id),
     activeReservationsCount(user.id),
@@ -197,7 +211,7 @@ export async function POST(req: Request) {
   });
 
   if (!result) {
-    // Parc complet ou capteurs indisponibles ⇒ recommander des alternatives
+    // Parc complet, zone demandée saturée ou capteurs indisponibles ⇒ alternatives
     const lots = await listLotsWithStats();
     const alternatives = lots
       .filter((l) => l.id !== lotId && l.stats.assignable > 0)
@@ -209,15 +223,33 @@ export async function POST(req: Request) {
         assignable: l.stats.assignable,
         hourlyRate: l.hourlyRate,
       }));
+    // Autres zones du même parking encore pourvues (réponse à « je veux le Nord »)
+    const zoneRows = await db.execute<{ zone: string; n: number }>(sql`
+      SELECT zone, COUNT(*)::int AS n FROM parking_spots
+      WHERE lot_id = ${lotId} AND status = 'free' AND sensor_ok = true
+        AND last_heartbeat > now() - interval '10 minutes'
+      GROUP BY zone ORDER BY n DESC
+    `);
+    const zoneAlternatives = zoneRows.rows
+      .filter((z) => z.zone !== zone)
+      .map((z) => ({ zone: z.zone, assignable: Number(z.n) }));
+
     await db.insert(auditEvents).values({
       kind: "reservation.conflict",
       userId: user.id,
       lotId,
-      message: `Conflit évité : aucune place fiable au ${lot[0].name} au moment de la réservation. Alternatives proposées.`,
+      message: zone
+        ? `Conflit évité : aucune place fiable en zone ${zone} au ${lot[0].name}. Alternatives proposées.`
+        : `Conflit évité : aucune place fiable au ${lot[0].name} au moment de la réservation. Alternatives proposées.`,
+      meta: { zone: zone ?? null },
     });
     return Response.json(
       {
-        error: `Plus de place attribuable au ${lot[0].name} à l'instant (occupation réelle ou capteurs en panne).`,
+        error: zone
+          ? `Aucune place fiable en zone ${zone} au ${lot[0].name} à l'instant (occupation réelle ou capteurs en panne).`
+          : `Plus de place attribuable au ${lot[0].name} à l'instant (occupation réelle ou capteurs en panne).`,
+        zone: zone ?? null,
+        zoneAlternatives,
         alternatives,
         lotName: lot[0].name,
       },

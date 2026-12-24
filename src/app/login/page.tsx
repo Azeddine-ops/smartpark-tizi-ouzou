@@ -19,8 +19,9 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      await postJSON("/api/auth/login", { email, password });
-      router.push("/carte");
+      const res = await postJSON<{ user?: { role?: string } }>("/api/auth/login", { email, password });
+      const role = res.user?.role;
+      router.push(role === "agent" ? "/agent" : role === "admin" ? "/admin" : "/carte");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Email ou mot de passe incorrect");

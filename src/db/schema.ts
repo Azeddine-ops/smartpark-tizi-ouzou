@@ -24,7 +24,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export type UserRole = "client" | "admin";
+export type UserRole = "client" | "admin" | "agent";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -35,6 +35,8 @@ export const users = pgTable("users", {
   plate: text("plate").notNull().unique(),
   phone: text("phone"),
   trustScore: integer("trust_score").notNull().default(80),
+  /** Parking affecté à un agent de guichet (NULL pour client/admin). */
+  assignedLotId: integer("assigned_lot_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -80,6 +82,7 @@ export const parkingSpots = pgTable(
 export type ReservationStatus =
   | "pending" // réservée, en attente d'arrivée (fenêtre d'activation)
   | "active" // check-in effectué, véhicule garé
+  | "awaiting_cash" // sortie demandée, encaissement en espèces à confirmer par l'agent du parking
   | "completed" // check-out + paiement
   | "cancelled"
   | "expired"; // no-show (réservation jamais activée)
@@ -113,6 +116,7 @@ export const reservations = pgTable(
 );
 
 export type PaymentMethod = "cib" | "edahabia" | "especes";
+export type PaymentStatus = "pending" | "success" | "failed";
 
 export const payments = pgTable("payments", {
   id: serial("id").primaryKey(),
@@ -121,9 +125,12 @@ export const payments = pgTable("payments", {
     .references(() => reservations.id),
   method: text("method").$type<PaymentMethod>().notNull(),
   amount: real("amount").notNull(), // DA
-  status: text("status").$type<"success" | "failed">().notNull(),
-  reference: text("reference").notNull(), // référence de transaction (TPE / SATIM)
+  status: text("status").$type<PaymentStatus>().notNull(),
+  reference: text("reference").notNull(), // référence de transaction (TPE / SATIM / guichet)
   cardLast4: text("card_last4"),
+  /** Agent de guichet qui a encaissé les espèces (NULL pour carte). */
+  agentId: integer("agent_id"),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

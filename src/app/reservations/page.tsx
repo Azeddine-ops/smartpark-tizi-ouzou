@@ -11,10 +11,12 @@ import useSWR from "swr";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BadgeCheck,
+  Banknote,
   DoorOpen,
   Hourglass,
   LogIn,
   Plus,
+  ReceiptText,
   ShieldCheck,
   Ticket,
   Trash2,
@@ -26,12 +28,13 @@ import Link from "next/link";
 import { formatDA, type PaymentMethod } from "@/lib/pricing";
 import { fetcher, postJSON, cx } from "@/lib/client";
 import QRBadge from "@/components/QRBadge";
-import PaymentDialog, { type Receipt } from "@/components/PaymentDialog";
+import PaymentDialog, { type PendingCash, type Receipt } from "@/components/PaymentDialog";
+import ReceiptDialog from "@/components/ReceiptDialog";
 
 interface ResRow {
   id: number;
   code: string;
-  status: "pending" | "active" | "completed" | "cancelled" | "expired";
+  status: "pending" | "active" | "awaiting_cash" | "completed" | "cancelled" | "expired";
   durationMin: number;
   amountEstimated: number;
   amountFinal: number | null;
@@ -57,6 +60,7 @@ interface Resp {
 const STATUS_META: Record<ResRow["status"], { label: string; cls: string }> = {
   pending: { label: "Activation en attente", cls: "bg-amber-400/15 text-amber-300 ring-amber-400/30" },
   active: { label: "Stationnement en cours", cls: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30" },
+  awaiting_cash: { label: "En attente de l'agent (espèces)", cls: "bg-amber-400/15 text-amber-300 ring-amber-400/30" },
   completed: { label: "Terminé — payé", cls: "bg-cyan-400/10 text-cyan-300 ring-cyan-400/25" },
   cancelled: { label: "Annulé", cls: "bg-slate-400/10 text-slate-400 ring-slate-400/20" },
   expired: { label: "Expiré (no-show)", cls: "bg-rose-400/10 text-rose-300 ring-rose-400/25" },
@@ -72,6 +76,17 @@ export default function ReservationsPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [payFor, setPayFor] = useState<ResRow | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [receiptFor, setReceiptFor] = useState<number | null>(null);
+
+  // Hooks toujours appelés dans le même ordre (avant tout retour conditionnel).
+  const inProgress = useMemo(
+    () => (data?.reservations ?? []).filter((r) => ["pending", "active", "awaiting_cash"].includes(r.status)),
+    [data],
+  );
+  const history = useMemo(
+    () => (data?.reservations ?? []).filter((r) => !["pending", "active", "awaiting_cash"].includes(r.status)),
+    [data],
+  );
 
   // Si pas connecté, afficher un écran de connexion
   if (auth.data && !auth.data.user) {
@@ -96,15 +111,6 @@ export default function ReservationsPage() {
     );
   }
 
-  const active = useMemo(
-    () => (data?.reservations ?? []).filter((r) => r.status === "pending" || r.status === "active"),
-    [data],
-  );
-  const history = useMemo(
-    () => (data?.reservations ?? []).filter((r) => !["pending", "active"].includes(r.status)),
-    [data],
-  );
-
   async function act(id: number, action: string, extra: Record<string, unknown> = {}) {
     setBusyId(id);
     setNote(null);
@@ -124,12 +130,27 @@ export default function ReservationsPage() {
   async function pay(method: PaymentMethod, cardNumber?: string) {
     if (!payFor) return { ok: false };
     try {
-      const res = await postJSON<{ ok: boolean; receipt: Receipt }>(
+      const res = await postJSON<{ ok: boolean; receipt?: Receipt; pending?: boolean; request?: Omit<PendingCash, "code"> & { code?: string } }>(
         `/api/reservations/${payFor.id}`,
         { action: "checkout", method, cardNumber },
         "PATCH",
       );
       await mutate();
+      if (res.pending && res.request) {
+        return {
+          ok: true,
+          pending: {
+            reservationId: payFor.id,
+            code: payFor.code,
+            reference: res.request.reference ?? null,
+            amount: res.request.amount,
+            minutesParked: res.request.minutesParked,
+            lotName: res.request.lotName,
+            spotCode: res.request.spotCode,
+            zone: res.request.zone,
+          },
+        };
+      }
       return { ok: true, receipt: res.receipt };
     } catch (e) {
       return { ok: false, error: (e as Error).message };
@@ -170,7 +191,7 @@ export default function ReservationsPage() {
           {/* Actives */}
           {isLoading ? (
             <div className="glass h-48 animate-pulse rounded-2xl" />
-          ) : active.length === 0 ? (
+          ) : inProgress.length === 0 ? (
             <div className="glass rounded-2xl p-10 text-center">
               <Ticket className="mx-auto h-10 w-10 text-slate-600" />
               <p className="font-display mt-3 text-lg font-bold text-slate-300">Aucune réservation en cours</p>
@@ -181,7 +202,7 @@ export default function ReservationsPage() {
             </div>
           ) : (
             <AnimatePresence>
-              {active.map((r) => (
+              {inProgress.map((r) => (
                 <motion.article
                   key={r.id}
                   layout
@@ -195,7 +216,9 @@ export default function ReservationsPage() {
                       "pointer-events-none absolute inset-x-0 top-0 h-[3px]",
                       r.status === "active"
                         ? "bg-gradient-to-r from-emerald-400 to-cyan-400"
-                        : "bg-gradient-to-r from-amber-400 to-orange-400",
+                        : r.status === "awaiting_cash"
+                          ? "bg-gradient-to-r from-amber-400 to-yellow-400"
+                          : "bg-gradient-to-r from-amber-400 to-orange-400",
                     )}
                   />
                   <div className="flex flex-wrap items-start gap-5">
@@ -226,6 +249,16 @@ export default function ReservationsPage() {
                           Check-in fait {r.checkedInAt ? new Date(r.checkedInAt).toLocaleTimeString("fr-DZ", { hour: "2-digit", minute: "2-digit" }) : ""} — le chrono tourne.
                         </p>
                       )}
+                      {r.status === "awaiting_cash" && (
+                        <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-[12px] text-amber-200">
+                          <Banknote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            Demande envoyée au guichet. Présentez votre code <b className="font-mono">{r.code}</b> à
+                            l&apos;agent du parking : il encaisse et confirme le paiement. Vous ne pouvez pas confirmer
+                            vous-même. Le reçu arrivera dès sa validation.
+                          </span>
+                        </p>
+                      )}
 
                       <div className="mt-4 flex flex-wrap gap-2">
                         {r.status === "pending" && (
@@ -247,14 +280,16 @@ export default function ReservationsPage() {
                             Terminer & payer
                           </button>
                         )}
-                        <button
-                          onClick={() => void act(r.id, "extend")}
-                          disabled={busyId === r.id}
-                          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3.5 py-2 text-[12px] font-medium text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-50"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Prolonger 1 h
-                        </button>
+                        {(r.status === "pending" || r.status === "active") && (
+                          <button
+                            onClick={() => void act(r.id, "extend")}
+                            disabled={busyId === r.id}
+                            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3.5 py-2 text-[12px] font-medium text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-50"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Prolonger 1 h
+                          </button>
+                        )}
                         <button
                           onClick={() => void act(r.id, "cancel")}
                           disabled={busyId === r.id}
@@ -292,6 +327,14 @@ export default function ReservationsPage() {
                     <span className="num-tick text-slate-600">
                       {new Date(r.createdAt).toLocaleString("fr-DZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                     </span>
+                    {r.status === "completed" && (
+                      <button
+                        onClick={() => setReceiptFor(r.id)}
+                        className="flex items-center gap-1 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 transition-colors hover:bg-cyan-400/20"
+                      >
+                        <ReceiptText className="h-3.5 w-3.5" /> Reçu
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -391,6 +434,16 @@ export default function ReservationsPage() {
         estimate={payFor?.amountEstimated ?? 0}
         onClose={() => setPayFor(null)}
         onPay={pay}
+        onShowReceipt={(id) => {
+          setPayFor(null);
+          setReceiptFor(id);
+        }}
+      />
+
+      <ReceiptDialog
+        open={receiptFor !== null}
+        reservationId={receiptFor}
+        onClose={() => setReceiptFor(null)}
       />
     </div>
   );

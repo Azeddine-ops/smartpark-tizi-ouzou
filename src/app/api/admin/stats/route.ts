@@ -16,10 +16,10 @@ import {
   snapshots,
 } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
+import { requireAdmin } from "@/lib/auth";
 import { sensorHealth } from "@/lib/reliability";
 import {
   cancelsLastHour,
-  getDemoUser,
   listLotsWithStats,
   recentAudit,
 } from "@/lib/server";
@@ -30,13 +30,17 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   await ensureSeeded();
+  const admin = await requireAdmin();
+  if (!admin) {
+    return Response.json({ error: "Accès réservé aux administrateurs" }, { status: 403 });
+  }
   await sweepExpired();
 
-  const [lots, sim, user] = await Promise.all([
+  const [lots, sim] = await Promise.all([
     listLotsWithStats(),
     getSimState(),
-    getDemoUser(),
   ]);
+  const user = admin;
 
   const revenue = await db.execute<{ method: string; total: number; n: number }>(sql`
     SELECT method, COALESCE(SUM(amount), 0)::int AS total, COUNT(*)::int AS n

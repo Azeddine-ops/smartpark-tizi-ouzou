@@ -4,10 +4,13 @@
  *  - action "checkin"  : scan au portail (QR) — pending → active ;
  *  - action "extend"   : prolongation +60 min ;
  *  - action "cancel"   : annulation (pénalité de confiance + anti-flood) ;
- *  - action "checkout" : sortie + paiement CIB / Edahabia / espèces.
+ *  - action "checkout" : sortie + paiement.
  *
- * Le paiement par carte est validé par Luhn côté serveur ; une carte
- * invalide génère un paiement « failed » historisé (audit).
+ * Paiement carte (CIB / Edahabia) : validé par Luhn côté serveur, traité
+ * immédiatement, reçu généré.
+ * Paiement espèces : le client ne fait que DEMANDER le règlement au guichet
+ * (`awaiting_cash`, paiement `pending`). Seul l'agent du parking confirme
+ * l'encaissement (voir /api/agent/reservations/[id]).
  */
 import { and, eq } from "drizzle-orm";
 import { sql } from "drizzle-orm";
@@ -18,6 +21,7 @@ import {
   parkingSpots,
   payments,
   reservations,
+  users,
 } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
 import { rushInfo } from "@/lib/geo";
@@ -71,16 +75,18 @@ export async function PATCH(
       reservation: reservations,
       lot: parkingLots,
       spot: parkingSpots,
+      client: users,
     })
     .from(reservations)
     .innerJoin(parkingLots, eq(reservations.lotId, parkingLots.id))
     .innerJoin(parkingSpots, eq(reservations.spotId, parkingSpots.id))
+    .innerJoin(users, eq(reservations.userId, users.id))
     .where(eq(reservations.id, resId))
     .limit(1);
 
   const row = rows[0];
   if (!row) return Response.json({ error: "Réservation introuvable" }, { status: 404 });
-  const { reservation: r, lot, spot } = row;
+  const { reservation: r, lot, spot, client } = row;
   const now = new Date();
 
   // ---------- CONTRÔLE DE PROPRIÉTÉ (anti-IDOR) ----------
@@ -133,7 +139,7 @@ export async function PATCH(
   // ---------- PROLONGATION +60 min ----------
   if (action === "extend") {
     if (r.status !== "pending" && r.status !== "active") {
-      return Response.json({ error: "Réservation clôturée : prolongation impossible." }, { status: 409 });
+      return Response.json({ error: "Réservation clôturée ou en attente d'encaissement : prolongation impossible." }, { status: 409 });
     }
     const newDuration = Math.min(720, r.durationMin + 60);
     const quote = quoteParking(lot.hourlyRate, newDuration, r.rushApplied, null);
@@ -152,7 +158,7 @@ export async function PATCH(
 
   // ---------- ANNULATION ----------
   if (action === "cancel") {
-    if (r.status !== "pending" && r.status !== "active") {
+    if (r.status !== "pending" && r.status !== "active" && r.status !== "awaiting_cash") {
       return Response.json({ error: "Réservation déjà clôturée." }, { status: 409 });
     }
     // libère la place (sauf si maintenance capteur)
@@ -160,6 +166,13 @@ export async function PATCH(
       UPDATE parking_spots SET status = CASE WHEN sensor_ok THEN 'free' ELSE 'maintenance' END, updated_at = now()
       WHERE id = ${r.spotId} AND status IN ('reserved', 'occupied')
     `);
+    if (r.status === "awaiting_cash") {
+      // La demande d'encaissement est annulée : plus rien à percevoir au guichet
+      await db.execute(sql`
+        UPDATE payments SET status = 'failed', confirmed_at = now()
+        WHERE reservation_id = ${r.id} AND status = 'pending'
+      `);
+    }
     await db.update(reservations).set({ status: "cancelled" }).where(eq(reservations.id, r.id));
     const cancels = (await cancelsLastHour(r.userId)) + 1;
     const flood = cancels > MAX_CANCELS_PER_HOUR;
@@ -178,7 +191,11 @@ export async function PATCH(
   // ---------- CHECK-OUT + PAIEMENT ----------
   if (action === "checkout") {
     if (r.status !== "active") {
-      return Response.json({ error: "Le paiement requiert un stationnement en cours (check-in fait)." }, { status: 409 });
+      const msg =
+        r.status === "awaiting_cash"
+          ? "Paiement déjà en attente de confirmation par l'agent du parking."
+          : "Le paiement requiert un stationnement en cours (check-in fait).";
+      return Response.json({ error: msg }, { status: 409 });
     }
     const method = body.method as PaymentMethod | undefined;
     if (!method || !["cib", "edahabia", "especes"].includes(method)) {
@@ -192,9 +209,57 @@ export async function PATCH(
     const rush = rushInfo(now).rush;
     const quote = quoteParking(lot.hourlyRate, minutesParked, rush, method);
 
-    // Carte bancaire : validation Luhn côté serveur
+    // — Espèces : le client DEMANDE le paiement, l'agent du parking confirme —
+    if (method === "especes") {
+      const reference = paymentReference("SP-ESP");
+      const pending = await db.transaction(async (tx) => {
+        const existing = await tx
+          .select({ id: payments.id })
+          .from(payments)
+          .where(and(eq(payments.reservationId, r.id), eq(payments.status, "pending")))
+          .limit(1);
+        if (existing.length > 0) return { reference: null as string | null };
+        await tx.insert(payments).values({
+          reservationId: r.id,
+          method: "especes",
+          amount: quote.total,
+          status: "pending",
+          reference,
+        });
+        await tx
+          .update(reservations)
+          .set({ status: "awaiting_cash", amountEstimated: quote.total, paymentMethod: "especes" })
+          .where(eq(reservations.id, r.id));
+        await tx.insert(auditEvents).values({
+          kind: "payment.cash_requested",
+          userId: r.userId,
+          lotId: r.lotId,
+          message: `Demande de paiement espèces ${quote.total} DA pour ${r.code} — en attente de l'agent du ${lot.name}.`,
+          meta: { reservationId: r.id, minutesParked },
+        });
+        return { reference };
+      });
+
+      return Response.json({
+        ok: true,
+        pending: true,
+        status: "awaiting_cash",
+        request: {
+          reservationId: r.id,
+          code: r.code,
+          reference: pending.reference,
+          amount: quote.total,
+          minutesParked,
+          lotName: lot.name,
+          spotCode: spot.code,
+          zone: spot.zone,
+        },
+      });
+    }
+
+    // — Carte bancaire : validation Luhn côté serveur —
     let cardLast4: string | null = null;
-    if (method !== "especes") {
+    {
       const cardNumber = String(body.cardNumber ?? "");
       if (!luhnCheck(cardNumber)) {
         await db.insert(payments).values({
@@ -218,7 +283,7 @@ export async function PATCH(
       cardLast4 = cardNumber.replace(/\D/g, "").slice(-4);
     }
 
-    const reference = paymentReference(method === "especes" ? "SP-GUICHET" : "SP-SATIM");
+    const reference = paymentReference("SP-SATIM");
     const receipt = await db.transaction(async (tx) => {
       await tx.insert(payments).values({
         reservationId: r.id,
@@ -227,6 +292,7 @@ export async function PATCH(
         status: "success",
         reference,
         cardLast4,
+        confirmedAt: now,
       });
       await tx
         .update(reservations)
@@ -257,6 +323,8 @@ export async function PATCH(
       ok: true,
       status: "completed",
       receipt: {
+        reservationId: r.id,
+        code: r.code,
         reference,
         amount: receipt.quote.total,
         minutesParked,
@@ -265,6 +333,11 @@ export async function PATCH(
         card: cardLast4 ? maskCard(body.cardNumber ?? "") : null,
         lotName: lot.name,
         spotCode: spot.code,
+        zone: spot.zone,
+        clientName: client.name,
+        plate: client.plate,
+        cashier: null,
+        paidAt: now.toISOString(),
       },
     });
   }

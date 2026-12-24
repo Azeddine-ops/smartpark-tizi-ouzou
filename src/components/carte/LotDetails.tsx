@@ -70,6 +70,8 @@ interface Success {
 interface Conflict {
   error: string;
   lotName: string;
+  zone?: string | null;
+  zoneAlternatives?: { zone: string; assignable: number }[];
   alternatives: { id: number; name: string; assignable: number; hourlyRate: number }[];
 }
 
@@ -106,6 +108,7 @@ export default function LotDetails({
   onChanged,
 }: Props) {
   const [busy, setBusy] = useState(false);
+  const [zone, setZone] = useState<string | null>(null);
   const [success, setSuccess] = useState<Success | null>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [fraud, setFraud] = useState<string | null>(null);
@@ -115,13 +118,6 @@ export default function LotDetails({
   }>("/api/auth/me", fetcher);
   const isLoggedIn = !!auth.data?.user;
   const isRestricted = !!auth.data?.user?.restricted;
-
-  // réinitialise les états lors du changement de parc
-  useEffect(() => {
-    setSuccess(null);
-    setConflict(null);
-    setFraud(null);
-  }, [detail?.lot.id]);
 
   if (!detail && loading) {
     return (
@@ -138,6 +134,8 @@ export default function LotDetails({
   const st = lot.stats;
   const quote = quoteParking(lot.hourlyRate, durationMin, rush, null);
   const cardQuote = quoteParking(lot.hourlyRate, durationMin, rush, "cib");
+  const zoneAssignable = zone ? (detail.zones[zone]?.assignable ?? 0) : st.assignable;
+  const canReserve = zoneAssignable > 0;
 
   async function reserve() {
     setBusy(true);
@@ -147,7 +145,7 @@ export default function LotDetails({
       const res = await postJSON<{
         reservation: { code: string; spotCode: string; zone: string; expiresAt: string };
         quote: { total: number };
-      }>("/api/reservations", { lotId: lot.id, durationMin });
+      }>("/api/reservations", { lotId: lot.id, durationMin, zone: zone ?? undefined });
       setSuccess({
         code: res.reservation.code,
         spotCode: res.reservation.spotCode,
@@ -206,21 +204,51 @@ export default function LotDetails({
         </div>
       </div>
 
-      {/* Zones */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {Object.entries(detail.zones).map(([zone, z]) => (
-          <span
-            key={zone}
+      {/* Choix exact de la zone */}
+      <div className="mt-4">
+        <p className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+          <span>Choisir la zone</span>
+          <span className="font-normal normal-case tracking-normal text-slate-600">
+            {zone ? `Zone ${zone} sélectionnée` : "Attribution automatique"}
+          </span>
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setZone(null)}
             className={cx(
-              "rounded-lg border px-2.5 py-1.5 text-[11px]",
-              z.assignable > 0
-                ? "border-emerald-400/20 bg-emerald-400/5 text-emerald-200"
-                : "border-white/10 bg-white/5 text-slate-500",
+              "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors",
+              zone === null
+                ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-200"
+                : "border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-slate-200",
             )}
           >
-            Zone {zone} · <b className="num-tick">{z.assignable}</b>/{z.total} fiables
-          </span>
-        ))}
+            Toutes zones · <b className="num-tick">{st.assignable}</b>
+          </button>
+          {Object.entries(detail.zones).map(([zName, z]) => {
+            const active = zone === zName;
+            const empty = z.assignable === 0;
+            return (
+              <button
+                key={zName}
+                type="button"
+                disabled={empty}
+                onClick={() => setZone(zName)}
+                title={empty ? `Aucune place fiable en zone ${zName}` : `Réserver en zone ${zName}`}
+                className={cx(
+                  "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-all",
+                  active
+                    ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-200 shadow-[0_0_18px_rgba(52,211,153,0.18)]"
+                    : empty
+                      ? "cursor-not-allowed border-white/5 bg-white/[0.02] text-slate-600 line-through"
+                      : "border-white/10 bg-white/5 text-slate-300 hover:border-emerald-400/30 hover:text-emerald-200",
+                )}
+              >
+                Zone {zName} · <b className="num-tick">{z.assignable}</b>/{z.total}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Durée + devis */}
@@ -282,7 +310,7 @@ export default function LotDetails({
         {isLoggedIn ? (
           <button
             onClick={() => void reserve()}
-            disabled={busy || isRestricted || st.assignable === 0}
+            disabled={busy || isRestricted || !canReserve}
             title={isRestricted ? "Compte restreint (score < 40)" : undefined}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-4 py-3 font-display text-sm font-bold text-slate-950 shadow-[0_8px_30px_rgba(52,211,153,0.35)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -291,9 +319,13 @@ export default function LotDetails({
               ? "Compte restreint"
               : busy
                 ? "Attribution…"
-                : st.assignable === 0
-                  ? "Aucune place fiable"
-                  : "Réserver une place fiable"}
+                : !canReserve
+                  ? zone
+                    ? `Zone ${zone} complète`
+                    : "Aucune place fiable"
+                  : zone
+                    ? `Réserver en zone ${zone}`
+                    : "Réserver une place fiable"}
           </button>
         ) : (
           <Link
@@ -350,7 +382,26 @@ export default function LotDetails({
               Conflit évité — pas de fausse promesse
             </p>
             <p className="mt-1 text-amber-200/80">{conflict.error}</p>
-            <p className="mt-2 font-semibold text-amber-200">Alternatives fiables :</p>
+            {conflict.zoneAlternatives && conflict.zoneAlternatives.length > 0 && (
+              <>
+                <p className="mt-2 font-semibold text-amber-200">Autres zones libres dans ce parking :</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {conflict.zoneAlternatives.map((za) => (
+                    <button
+                      key={za.zone}
+                      onClick={() => {
+                        setZone(za.zone);
+                        setConflict(null);
+                      }}
+                      className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20"
+                    >
+                      Zone {za.zone} · <span className="num-tick">{za.assignable}</span> libres
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <p className="mt-2 font-semibold text-amber-200">Autres parkings fiables :</p>
             <div className="mt-1.5 space-y-1.5">
               {conflict.alternatives.map((a) => (
                 <button

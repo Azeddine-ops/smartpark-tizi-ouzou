@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { simState } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
+import { requireAdmin } from "@/lib/auth";
 import {
   breakRandomSensor,
   getSimState,
@@ -22,6 +23,11 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   await ensureSeeded();
+  // La salle de contrôle modifie l'état de la ville : administrateur uniquement.
+  const admin = await requireAdmin();
+  if (!admin) {
+    return Response.json({ error: "Accès réservé aux administrateurs" }, { status: 403 });
+  }
   let body: { action?: string; mode?: "auto" | "on" | "off" };
   try {
     body = await req.json();

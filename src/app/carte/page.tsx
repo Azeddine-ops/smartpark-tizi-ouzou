@@ -230,6 +230,7 @@ export default function CartePage() {
             />
           ) : selectedLotId ? (
             <LotDetails
+              key={detail.data?.lot.id ?? "none"}
               detail={detail.data ?? null}
               loading={detail.isLoading}
               durationMin={durationMin}

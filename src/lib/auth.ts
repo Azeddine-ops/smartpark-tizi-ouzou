@@ -4,8 +4,21 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
-const SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "smartpark-secret-key-2026");
 const COOKIE_NAME = "sp_session";
+
+/**
+ * Secret de signature des sessions.
+ * En production, JWT_SECRET est obligatoire : aucun secret par défaut.
+ * En développement uniquement, un secret local est utilisé pour lancer le projet.
+ */
+function getSecret(): Uint8Array {
+  const raw = process.env.JWT_SECRET;
+  if (raw) return new TextEncoder().encode(raw);
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET is required in production");
+  }
+  return new TextEncoder().encode("dev-only-smartpark-secret-change-me");
+}
 
 export interface SessionPayload {
   userId: number;
@@ -16,12 +29,12 @@ export async function encrypt(payload: SessionPayload) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("24h")
-    .sign(SECRET);
+    .sign(getSecret());
 }
 
 export async function decrypt(input: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(input, SECRET, { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(input, getSecret(), { algorithms: ["HS256"] });
     return payload as unknown as SessionPayload;
   } catch {
     return null;
@@ -63,5 +76,11 @@ export async function getCurrentUser() {
 export async function requireAdmin() {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return null;
+  return user;
+}
+
+export async function requireAgent() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "agent") return null;
   return user;
 }

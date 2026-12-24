@@ -33,7 +33,7 @@
 
   <rect x="540" y="420" width="280" height="190" rx="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
   <text x="680" y="466" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#0F172A">Qualité</text>
-  <text x="680" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Vitest — 40 tests unitaires</text>
+  <text x="680" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Vitest — 56 tests (46 unitaires + 10 intégration)</text>
   <text x="680" y="528" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">TypeDoc — documentation HTML</text>
   <text x="680" y="558" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Traçabilité EF / ENF / tests</text>
   <text x="680" y="588" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Déploiement Vercel + Neon</text>

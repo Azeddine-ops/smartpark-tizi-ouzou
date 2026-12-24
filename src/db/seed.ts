@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS users (
   plate text NOT NULL UNIQUE,
   phone text,
   trust_score integer NOT NULL DEFAULT 80,
+  assigned_lot_id integer,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS parking_lots (
@@ -89,6 +90,8 @@ CREATE TABLE IF NOT EXISTS payments (
   status text NOT NULL,
   reference text NOT NULL,
   card_last4 text,
+  agent_id integer,
+  confirmed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS audit_events (
@@ -123,6 +126,10 @@ CREATE INDEX IF NOT EXISTS spots_status_idx ON parking_spots(status);
 CREATE INDEX IF NOT EXISTS res_user_idx ON reservations(user_id);
 CREATE INDEX IF NOT EXISTS res_status_idx ON reservations(status);
 CREATE INDEX IF NOT EXISTS audit_kind_idx ON audit_events(kind);
+-- Migrations douces pour les bases déjà déployées (Neon / Vercel) :
+ALTER TABLE users ADD COLUMN IF NOT EXISTS assigned_lot_id integer;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS agent_id integer;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS confirmed_at timestamptz;
 `;
 
 async function ensureTables(): Promise<void> {
@@ -223,21 +230,70 @@ export async function ensureSeeded(): Promise<void> {
 }
 
 const DEMO_ACCOUNTS = [
-  { name: "Administrateur SmartPark", email: "admin@smartpark.dz", password: "$2b$10$5uPlNuTW6BAjKYMFMJYFu.GCfB9aJpX2zyWqVkgQUQjEU2UkUkuWa", role: "admin" as const, plate: "ADMIN-000-00", phone: "+213 000 00 00 00", trustScore: 100 },
-  { name: "Lylia Hamitouche", email: "lylia@smartpark.dz", password: "$2b$10$gwME17DtEyiceAVocbAizOcnUjYE5/Up05zEblZSjgEeNud6VYloe", role: "client" as const, plate: "11426 · 116 · 15", phone: "+213 550 42 11 15", trustScore: 86 },
-  { name: "Karim Meziane", email: "karim@smartpark.dz", password: "$2b$10$mZw2qcJlZMUPjUSNPVcV3emjo8Bvn7ccnEuzVpuf8lNzCYl1nDApu", role: "client" as const, plate: "54321 · 200 · 15", phone: "+213 770 12 34 56", trustScore: 78 },
-  { name: "Amina Belkacem", email: "amina@smartpark.dz", password: "$2b$10$vkyZE0uOSglHSRQjysCyJ.K67OLH5ZCMqxuInisoxWy4z43uK2zVG", role: "client" as const, plate: "98765 · 116 · 15", phone: "+213 661 98 76 54", trustScore: 92 },
+  { name: "Administrateur SmartPark", email: "admin@smartpark.dz", password: "$2b$10$a0hNInlYVIdCiM7/Q.WbPOiRc.Hm/ydCiIyQSdQvqpnd/MsXUz1sy", role: "admin" as const, plate: "ADMIN-000-00", phone: "+213 000 00 00 00", trustScore: 100 },
+  { name: "Lylia Hamitouche", email: "lylia@smartpark.dz", password: "$2b$10$aEZlaJR5iZgvQfaGq9OlgOUcueiBYlroI5iTHWuNgQMhHWMHJuh7C", role: "client" as const, plate: "11426 · 116 · 15", phone: "+213 550 42 11 15", trustScore: 86 },
+  { name: "Karim Meziane", email: "karim@smartpark.dz", password: "$2b$10$aEZlaJR5iZgvQfaGq9OlgOUcueiBYlroI5iTHWuNgQMhHWMHJuh7C", role: "client" as const, plate: "54321 · 200 · 15", phone: "+213 770 12 34 56", trustScore: 78 },
+  { name: "Amina Belkacem", email: "amina@smartpark.dz", password: "$2b$10$aEZlaJR5iZgvQfaGq9OlgOUcueiBYlroI5iTHWuNgQMhHWMHJuh7C", role: "client" as const, plate: "98765 · 116 · 15", phone: "+213 661 98 76 54", trustScore: 92 },
 ];
+
+/**
+ * Agents de guichet : un agent par parking (encaissement des espèces).
+ * Mot de passe de démonstration : agent123
+ */
+const DEMO_AGENTS = [
+  { lotSlug: "central", name: "Agent Parkings Central" },
+  { lotSlug: "campus", name: "Agent Campus UMMO" },
+  { lotSlug: "hopital", name: "Agent Hôpital" },
+  { lotSlug: "stade", name: "Agent Stade" },
+  { lotSlug: "nouvelle-ville", name: "Agent Nouvelle Ville" },
+  { lotSlug: "gare", name: "Agent Gare Routière" },
+];
+const AGENT_PASSWORD_HASH =
+  "$2b$10$qDhjonf9lBAI8uQHg5kMTuJh77DS2o.AFsy8ompGUDid7eTAfdoKa";
+
+/** Crée un agent de guichet par parking (idempotent). */
+async function ensureDemoAgents(): Promise<void> {
+  const lots = await db.select({ id: parkingLots.id, slug: parkingLots.slug }).from(parkingLots);
+  for (const ag of DEMO_AGENTS) {
+    const lot = lots.find((l) => l.slug === ag.lotSlug);
+    if (!lot) continue;
+    const email = `agent.${ag.lotSlug}@smartpark.dz`;
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    if (existing.length === 0) {
+      await db.insert(users).values({
+        name: ag.name,
+        email,
+        password: AGENT_PASSWORD_HASH,
+        role: "agent",
+        plate: `AGENT-${ag.lotSlug.toUpperCase()}`,
+        phone: "+213 000 00 00 00",
+        trustScore: 100,
+        assignedLotId: lot.id,
+      });
+    } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
+      await db
+        .update(users)
+        .set({ role: "agent", password: AGENT_PASSWORD_HASH, assignedLotId: lot.id })
+        .where(eq(users.email, email));
+    }
+  }
+}
 
 /** Crée (ou met à jour) les comptes de démonstration — idempotent. */
 async function ensureDemoAccounts(): Promise<void> {
   for (const acc of DEMO_ACCOUNTS) {
     const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, acc.email)).limit(1);
+    // Comptes créés une seule fois : on ne réécrit JAMAIS un compte existant
+    // (un changement de mot de passe ou de rôle fait par l'admin est conservé).
+    // Pour réaligner les comptes de démo sur une base déjà existante,
+    // définir explicitement RESET_DEMO_PASSWORDS=1 au démarrage.
     if (existing.length === 0) {
       await db.insert(users).values(acc);
-    } else {
-      // Met à jour le rôle et le mot de passe pour garantir l'accès
-      await db.update(users).set({ role: acc.role, password: acc.password, name: acc.name }).where(eq(users.email, acc.email));
+    } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
+      await db
+        .update(users)
+        .set({ role: acc.role, password: acc.password, name: acc.name })
+        .where(eq(users.email, acc.email));
     }
   }
 }
@@ -246,7 +302,11 @@ async function ensureSeededInner(): Promise<void> {
   await ensureTables();
   await ensureDemoAccounts();
   const existing = await db.select({ id: parkingLots.id }).from(parkingLots).limit(1);
-  if (existing.length > 0) return;
+  if (existing.length > 0) {
+    // Base déjà initialisée : on s'assure seulement que les agents de guichet existent.
+    await ensureDemoAgents();
+    return;
+  }
 
   const now = Date.now();
   const lotRows = await db.insert(parkingLots).values(LOTS.map(({ counts: _c, zones: _z, ...l }) => l)).returning();
@@ -291,4 +351,5 @@ async function ensureSeededInner(): Promise<void> {
     kind: "system.seed",
     message: "Réseau SmartPark initialisé en mode réel : 6 parcs, 310 places libres, comptes de démonstration prêts.",
   });
+  await ensureDemoAgents();
 }

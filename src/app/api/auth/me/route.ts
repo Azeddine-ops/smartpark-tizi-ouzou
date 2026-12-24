@@ -17,6 +17,7 @@ export async function GET() {
       plate: user.plate,
       phone: user.phone,
       trustScore: user.trustScore,
+      assignedLotId: user.assignedLotId,
       // Un compte sous le seuil de confiance ne peut plus créer de réservation.
       restricted: user.trustScore < MIN_TRUST_SCORE,
       minTrustScore: MIN_TRUST_SCORE,
