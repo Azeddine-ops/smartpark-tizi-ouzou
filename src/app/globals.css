@@ -708,6 +708,20 @@ body::after {
     transform: rotate(18deg);
   }
 }
+.robot-mouth-talk {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: robot-talk 0.36s ease-in-out infinite;
+}
+@keyframes robot-talk {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1.08);
+  }
+}
 
 .text-gradient {
   background: linear-gradient(92deg, #6ee7b7 0%, #22d3ee 55%, #818cf8 110%);
@@ -968,6 +982,7 @@ input[type="range"] {
   .robot-eye,
   .robot-antenna-ring,
   .robot-arm-wave,
+  .robot-mouth-talk,
   .animate-float-y,
   .animate-ping-slow,
   .animate-ping {
@@ -991,7 +1006,7 @@ input[type="range"] {
   .top-beam {
     display: none !important;
   }
-  body * {
+  body:has(.print-receipt) * {
     visibility: hidden !important;
   }
   .print-receipt,

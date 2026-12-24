@@ -4,12 +4,14 @@ interface RobotProps {
   waving?: boolean;
   /** Allume la grande flamme du réacteur pendant le vol. */
   flying?: boolean;
+  /** Anime la bouche pendant que Sahbi parle. */
+  talking?: boolean;
 }
 
 /**
  * Sahbi, la mascotte robot cartoon de SmartPark (SVG animé).
  */
-export default function Robot({ className, waving = false, flying = false }: RobotProps) {
+export default function Robot({ className, waving = false, flying = false, talking = false }: RobotProps) {
   return (
     <svg viewBox="0 0 160 200" className={className} role="img" aria-label="Sahbi le robot">
       <defs>
@@ -85,8 +87,15 @@ export default function Robot({ className, waving = false, flying = false }: Rob
       {/* Joues */}
       <circle cx="57" cy="71" r="4.5" fill="#fb7185" opacity="0.55" />
       <circle cx="103" cy="71" r="4.5" fill="#fb7185" opacity="0.55" />
-      {/* Sourire */}
-      <path d="M68 67 Q80 80 92 67" stroke="#67e8f9" strokeWidth="4" fill="none" strokeLinecap="round" />
+      {/* Bouche : sourire au repos, bouche grande ouverte qui bouge quand Sahbi parle */}
+      {talking ? (
+        <g className="robot-mouth-talk">
+          <path d="M67 65 Q80 62 93 65 Q93 83 80 85 Q67 83 67 65 Z" fill="#67e8f9" />
+          <ellipse cx="80" cy="74" rx="6" ry="4" fill="#0a1a2b" opacity="0.85" />
+        </g>
+      ) : (
+        <path d="M68 67 Q80 80 92 67" stroke="#67e8f9" strokeWidth="4" fill="none" strokeLinecap="round" />
+      )}
 
       {/* Cou */}
       <rect x="71" y="90" width="18" height="12" rx="5" fill="#0b1f2a" />

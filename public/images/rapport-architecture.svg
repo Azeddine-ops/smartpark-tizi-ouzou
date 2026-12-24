@@ -3,52 +3,58 @@
   <text x="600" y="70" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#0F172A">Architecture globale SmartPark</text>
   <text x="600" y="108" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#475569">Présentation • Logique métier • Données • Déploiement</text>
 
-  <rect x="80" y="150" width="240" height="170" rx="24" fill="#0F172A"/>
+  <rect x="80" y="150" width="240" height="190" rx="24" fill="#0F172A"/>
   <text x="200" y="196" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#E2E8F0">Client Web</text>
   <text x="200" y="228" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#94A3B8">Next.js + React</text>
-  <text x="200" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#CBD5E1">• Carte SIG SVG</text>
+  <text x="200" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#CBD5E1">• Carte SIG SVG + zones</text>
   <text x="200" y="282" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#CBD5E1">• Réservations / Paiement</text>
-  <text x="200" y="306" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#CBD5E1">• Chatbot Sahbi</text>
+  <text x="200" y="306" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#CBD5E1">• Chatbot Sahbi (robot)</text>
+  <text x="200" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#CBD5E1">• Espèces au guichet (agent)</text>
 
-  <rect x="480" y="150" width="240" height="170" rx="24" fill="#0F766E"/>
+  <rect x="480" y="150" width="240" height="190" rx="24" fill="#0F766E"/>
   <text x="600" y="196" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#ECFEFF">API Routes</text>
   <text x="600" y="228" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#CCFBF1">Next.js App Router</text>
-  <text x="600" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#E6FFFA">• Auth / JWT</text>
+  <text x="600" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#E6FFFA">• Auth / JWT + rôles</text>
   <text x="600" y="282" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#E6FFFA">• Réservation atomique</text>
   <text x="600" y="306" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#E6FFFA">• Admin / Audit</text>
+  <text x="600" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#E6FFFA">• Agent / Reçu espèces</text>
 
-  <rect x="840" y="150" width="280" height="170" rx="24" fill="#1D4ED8"/>
+  <rect x="840" y="150" width="280" height="190" rx="24" fill="#1D4ED8"/>
   <text x="980" y="196" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#EFF6FF">Base de données</text>
   <text x="980" y="228" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#DBEAFE">PostgreSQL + Drizzle ORM</text>
-  <text x="980" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#F8FAFF">• users / reservations</text>
-  <text x="980" y="282" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#F8FAFF">• parking_lots / parking_spots</text>
+  <text x="980" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#F8FAFF">• users (client/admin/agent)</text>
+  <text x="980" y="282" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#F8FAFF">• reservations / parking_spots</text>
   <text x="980" y="306" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#F8FAFF">• payments / audit / snapshots</text>
+  <text x="980" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#F8FAFF">• agent_id / confirmed_at</text>
 
-  <rect x="170" y="420" width="300" height="190" rx="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="170" y="420" width="300" height="210" rx="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
   <text x="320" y="466" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#0F172A">Logique métier</text>
-  <text x="320" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">geo.ts  — Dijkstra + trafic</text>
+  <text x="320" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">geo.ts — Dijkstra + trafic</text>
   <text x="320" y="528" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">pricing.ts — DA / Luhn / devis</text>
   <text x="320" y="558" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">reliability.ts — capteurs / fraude</text>
   <text x="320" y="588" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">chatbot.ts — intentions / guidance</text>
+  <text x="320" y="618" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">cashier.ts — espèces / reçu</text>
 
-  <rect x="540" y="420" width="280" height="190" rx="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="540" y="420" width="280" height="210" rx="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
   <text x="680" y="466" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#0F172A">Qualité</text>
-  <text x="680" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Vitest — 56 tests (46 unitaires + 10 intégration)</text>
+  <text x="680" y="498" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Vitest — 56 tests (46 + 10 intégration)</text>
   <text x="680" y="528" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">TypeDoc — documentation HTML</text>
   <text x="680" y="558" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Traçabilité EF / ENF / tests</text>
-  <text x="680" y="588" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Déploiement Vercel + Neon</text>
+  <text x="680" y="588" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">8 captures réelles du prototype</text>
+  <text x="680" y="618" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Déploiement Vercel + Neon</text>
 
-  <rect x="880" y="420" width="220" height="190" rx="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-  <text x="990" y="466" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#0F172A">Rôles</text>
-  <text x="990" y="508" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Admin</text>
-  <text x="990" y="532" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#475569">gérer utilisateurs</text>
-  <text x="990" y="556" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#475569">clôturer réservations</text>
-  <text x="990" y="592" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#334155">Client</text>
-  <text x="990" y="616" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#475569">réserver / annuler / payer</text>
+  <rect x="880" y="420" width="220" height="210" rx="24" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="990" y="462" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#0F172A">Rôles</text>
+  <text x="990" y="494" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#334155">Admin</text>
+  <text x="990" y="514" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#475569">utilisateurs, agents, tarifs</text>
+  <text x="990" y="546" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#334155">Client</text>
+  <text x="990" y="566" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#475569">réserver / payer / reçu</text>
+  <text x="990" y="598" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#334155">Agent de guichet</text>
+  <text x="990" y="618" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#475569">encaisser / confirmer / reçu</text>
 
   <path d="M320 235H480" stroke="#0F766E" stroke-width="6" stroke-linecap="round"/>
   <path d="M720 235H840" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/>
-  <path d="M600 320V420" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 12"/>
-  <path d="M980 320V420" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 12"/>
-  <path d="M320 320V420" stroke="#0F172A" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 12"/>
+  <path d="M600 340V420" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 12"/>
+  <path d="M980 340V420" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 12"/>
+  <path d="M320 340V420" stroke="#0F172A" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 12"/>
 </svg>

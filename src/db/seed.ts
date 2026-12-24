@@ -3,9 +3,13 @@
  *
  * - 6 parcs de stationnement géolocalisés de Tizi-Ouzou, ancrés au graphe SIG ;
  * - ~310 places toutes libres au départ (mode réel) ;
- * - comptes admin + clients de démonstration ;
+ * - comptes admin + clients + un agent de guichet par parking ;
  * - aucun faux historique bloquant l'application ;
  * - un snapshot initial cohérent (310 places disponibles).
+ *
+ * Important pour les bases déjà déployées (Neon / Vercel) : chaque instruction
+ * DDL est exécutée séparément. Ainsi une erreur sur un index ou une table ne
+ * bloque plus les migrations de colonnes (assigned_lot_id, agent_id, etc.).
  */
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -21,125 +25,163 @@ import {
 } from "@/db/schema";
 import { quoteParking } from "@/lib/pricing";
 
-/**
- * Bootstrap DDL — auto-création des tables au premier démarrage.
- * Rend le déploiement 100 % autonome (ex. Vercel + base managée) :
- * aucun `drizzle-kit push` requis, l'application crée son schéma puis
- * sème les données de démonstration. Idempotent (IF NOT EXISTS).
- */
-const BOOTSTRAP_DDL = `
-CREATE TABLE IF NOT EXISTS users (
-  id serial PRIMARY KEY,
-  name text NOT NULL,
-  email text NOT NULL UNIQUE,
-  password text NOT NULL,
-  role text NOT NULL DEFAULT 'client',
-  plate text NOT NULL UNIQUE,
-  phone text,
-  trust_score integer NOT NULL DEFAULT 80,
-  assigned_lot_id integer,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS parking_lots (
-  id serial PRIMARY KEY,
-  slug text NOT NULL UNIQUE,
-  name text NOT NULL,
-  address text NOT NULL,
-  node_key text NOT NULL,
-  lat real NOT NULL,
-  lng real NOT NULL,
-  hourly_rate real NOT NULL,
-  open_hour integer NOT NULL DEFAULT 6,
-  close_hour integer NOT NULL DEFAULT 23,
-  features jsonb NOT NULL DEFAULT '[]'::jsonb,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS parking_spots (
-  id serial PRIMARY KEY,
-  lot_id integer NOT NULL REFERENCES parking_lots(id) ON DELETE CASCADE,
-  code text NOT NULL,
-  zone text NOT NULL,
-  status text NOT NULL DEFAULT 'free',
-  sensor_ok boolean NOT NULL DEFAULT true,
-  sensor_fault_reason text,
-  last_heartbeat timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS reservations (
-  id serial PRIMARY KEY,
-  code text NOT NULL UNIQUE,
-  user_id integer NOT NULL REFERENCES users(id),
-  spot_id integer NOT NULL REFERENCES parking_spots(id),
-  lot_id integer NOT NULL REFERENCES parking_lots(id),
-  status text NOT NULL DEFAULT 'pending',
-  duration_min integer NOT NULL,
-  amount_estimated real NOT NULL,
-  amount_final real,
-  payment_method text,
-  rush_applied boolean NOT NULL DEFAULT false,
-  expires_at timestamptz NOT NULL,
-  checked_in_at timestamptz,
-  completed_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS payments (
-  id serial PRIMARY KEY,
-  reservation_id integer NOT NULL REFERENCES reservations(id),
-  method text NOT NULL,
-  amount real NOT NULL,
-  status text NOT NULL,
-  reference text NOT NULL,
-  card_last4 text,
-  agent_id integer,
-  confirmed_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS audit_events (
-  id serial PRIMARY KEY,
-  kind text NOT NULL,
-  message text NOT NULL,
-  user_id integer,
-  lot_id integer,
-  meta jsonb,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS snapshots (
-  id serial PRIMARY KEY,
-  tick integer NOT NULL,
-  free integer NOT NULL,
-  occupied integer NOT NULL,
-  reserved integer NOT NULL,
-  maintenance integer NOT NULL,
-  defective integer NOT NULL,
-  revenue real NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS sim_state (
-  id serial PRIMARY KEY,
-  tick integer NOT NULL DEFAULT 0,
-  rush_mode text NOT NULL DEFAULT 'auto',
-  last_tick_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS spots_lot_idx ON parking_spots(lot_id);
-CREATE UNIQUE INDEX IF NOT EXISTS spots_lot_code_uq ON parking_spots(lot_id, code);
-CREATE INDEX IF NOT EXISTS spots_status_idx ON parking_spots(status);
-CREATE INDEX IF NOT EXISTS res_user_idx ON reservations(user_id);
-CREATE INDEX IF NOT EXISTS res_status_idx ON reservations(status);
-CREATE INDEX IF NOT EXISTS audit_kind_idx ON audit_events(kind);
--- Migrations douces pour les bases déjà déployées (Neon / Vercel) :
-ALTER TABLE users ADD COLUMN IF NOT EXISTS assigned_lot_id integer;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS agent_id integer;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS confirmed_at timestamptz;
-`;
+/** Création des tables (idempotente). */
+const TABLE_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id serial PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL UNIQUE,
+    password text NOT NULL,
+    role text NOT NULL DEFAULT 'client',
+    plate text NOT NULL UNIQUE,
+    phone text,
+    trust_score integer NOT NULL DEFAULT 80,
+    assigned_lot_id integer,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS parking_lots (
+    id serial PRIMARY KEY,
+    slug text NOT NULL UNIQUE,
+    name text NOT NULL,
+    address text NOT NULL,
+    node_key text NOT NULL,
+    lat real NOT NULL,
+    lng real NOT NULL,
+    hourly_rate real NOT NULL,
+    open_hour integer NOT NULL DEFAULT 6,
+    close_hour integer NOT NULL DEFAULT 23,
+    features jsonb NOT NULL DEFAULT '[]'::jsonb,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS parking_spots (
+    id serial PRIMARY KEY,
+    lot_id integer NOT NULL REFERENCES parking_lots(id) ON DELETE CASCADE,
+    code text NOT NULL,
+    zone text NOT NULL,
+    status text NOT NULL DEFAULT 'free',
+    sensor_ok boolean NOT NULL DEFAULT true,
+    sensor_fault_reason text,
+    last_heartbeat timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS reservations (
+    id serial PRIMARY KEY,
+    code text NOT NULL UNIQUE,
+    user_id integer NOT NULL REFERENCES users(id),
+    spot_id integer NOT NULL REFERENCES parking_spots(id),
+    lot_id integer NOT NULL REFERENCES parking_lots(id),
+    status text NOT NULL DEFAULT 'pending',
+    duration_min integer NOT NULL,
+    amount_estimated real NOT NULL,
+    amount_final real,
+    payment_method text,
+    rush_applied boolean NOT NULL DEFAULT false,
+    expires_at timestamptz NOT NULL,
+    checked_in_at timestamptz,
+    completed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS payments (
+    id serial PRIMARY KEY,
+    reservation_id integer NOT NULL REFERENCES reservations(id),
+    method text NOT NULL,
+    amount real NOT NULL,
+    status text NOT NULL,
+    reference text NOT NULL,
+    card_last4 text,
+    agent_id integer,
+    confirmed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS audit_events (
+    id serial PRIMARY KEY,
+    kind text NOT NULL,
+    message text NOT NULL,
+    user_id integer,
+    lot_id integer,
+    meta jsonb,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS snapshots (
+    id serial PRIMARY KEY,
+    tick integer NOT NULL,
+    free integer NOT NULL,
+    occupied integer NOT NULL,
+    reserved integer NOT NULL,
+    maintenance integer NOT NULL,
+    defective integer NOT NULL,
+    revenue real NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS sim_state (
+    id serial PRIMARY KEY,
+    tick integer NOT NULL DEFAULT 0,
+    rush_mode text NOT NULL DEFAULT 'auto',
+    last_tick_at timestamptz NOT NULL DEFAULT now()
+  )`,
+];
+
+/** Migrations douces pour les bases déjà déployées (Neon / Vercel). */
+const MIGRATION_STATEMENTS = [
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS assigned_lot_id integer`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS trust_score integer NOT NULL DEFAULT 80`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone text`,
+  `ALTER TABLE payments ADD COLUMN IF NOT EXISTS agent_id integer`,
+  `ALTER TABLE payments ADD COLUMN IF NOT EXISTS confirmed_at timestamptz`,
+  `ALTER TABLE payments ADD COLUMN IF NOT EXISTS card_last4 text`,
+  `ALTER TABLE reservations ADD COLUMN IF NOT EXISTS payment_method text`,
+  `ALTER TABLE reservations ADD COLUMN IF NOT EXISTS amount_final real`,
+  `ALTER TABLE reservations ADD COLUMN IF NOT EXISTS rush_applied boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE reservations ADD COLUMN IF NOT EXISTS checked_in_at timestamptz`,
+  `ALTER TABLE reservations ADD COLUMN IF NOT EXISTS completed_at timestamptz`,
+  `ALTER TABLE parking_lots ADD COLUMN IF NOT EXISTS open_hour integer NOT NULL DEFAULT 6`,
+  `ALTER TABLE parking_lots ADD COLUMN IF NOT EXISTS close_hour integer NOT NULL DEFAULT 23`,
+  `ALTER TABLE parking_lots ADD COLUMN IF NOT EXISTS features jsonb NOT NULL DEFAULT '[]'::jsonb`,
+  `ALTER TABLE parking_spots ADD COLUMN IF NOT EXISTS sensor_fault_reason text`,
+  `ALTER TABLE parking_spots ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now()`,
+];
+
+/** Index (non bloquants : une erreur ici n'empêche pas le reste). */
+const INDEX_STATEMENTS = [
+  `CREATE INDEX IF NOT EXISTS spots_lot_idx ON parking_spots(lot_id)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS spots_lot_code_uq ON parking_spots(lot_id, code)`,
+  `CREATE INDEX IF NOT EXISTS spots_status_idx ON parking_spots(status)`,
+  `CREATE INDEX IF NOT EXISTS res_user_idx ON reservations(user_id)`,
+  `CREATE INDEX IF NOT EXISTS res_status_idx ON reservations(status)`,
+  `CREATE INDEX IF NOT EXISTS audit_kind_idx ON audit_events(kind)`,
+];
 
 async function ensureTables(): Promise<void> {
-  try {
-    await db.execute(sql.raw(BOOTSTRAP_DDL));
-  } catch (e) {
-    // si deux requêtes initialisent en parallèle, une peut perdre la course :
-    // sans gravité, IF NOT EXISTS garantit l'idempotence au prochain appel.
-    console.error("[seed] bootstrap DDL", e);
+  let critical: unknown = null;
+
+  for (const statement of TABLE_STATEMENTS) {
+    try {
+      await db.execute(sql.raw(statement));
+    } catch (e) {
+      critical = e;
+      console.error("[seed] création de table échouée :", statement.slice(0, 60), e);
+    }
   }
+  for (const statement of MIGRATION_STATEMENTS) {
+    try {
+      await db.execute(sql.raw(statement));
+    } catch (e) {
+      critical = e;
+      console.error("[seed] migration échouée :", statement, e);
+    }
+  }
+  for (const statement of INDEX_STATEMENTS) {
+    try {
+      await db.execute(sql.raw(statement));
+    } catch (e) {
+      // Index déjà existant ou données anciennes : non bloquant.
+      console.error("[seed] index ignoré :", statement.slice(0, 60), e);
+    }
+  }
+
+  // Si une table ou une migration a échoué, on laisse `seeded = false` pour
+  // retenter proprement à la requête suivante (l'application se répare seule).
+  if (critical) throw critical;
 }
 
 const LOTS = [
@@ -251,30 +293,44 @@ const DEMO_AGENTS = [
 const AGENT_PASSWORD_HASH =
   "$2b$10$qDhjonf9lBAI8uQHg5kMTuJh77DS2o.AFsy8ompGUDid7eTAfdoKa";
 
-/** Crée un agent de guichet par parking (idempotent). */
+/** Crée un agent de guichet par parking (idempotent, tolérant aux conflits). */
 async function ensureDemoAgents(): Promise<void> {
   const lots = await db.select({ id: parkingLots.id, slug: parkingLots.slug }).from(parkingLots);
   for (const ag of DEMO_AGENTS) {
-    const lot = lots.find((l) => l.slug === ag.lotSlug);
-    if (!lot) continue;
-    const email = `agent.${ag.lotSlug}@smartpark.dz`;
-    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-    if (existing.length === 0) {
-      await db.insert(users).values({
-        name: ag.name,
-        email,
-        password: AGENT_PASSWORD_HASH,
-        role: "agent",
-        plate: `AGENT-${ag.lotSlug.toUpperCase()}`,
-        phone: "+213 000 00 00 00",
-        trustScore: 100,
-        assignedLotId: lot.id,
-      });
-    } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
-      await db
-        .update(users)
-        .set({ role: "agent", password: AGENT_PASSWORD_HASH, assignedLotId: lot.id })
-        .where(eq(users.email, email));
+    try {
+      const lot = lots.find((l) => l.slug === ag.lotSlug);
+      if (!lot) continue;
+      const email = `agent.${ag.lotSlug}@smartpark.dz`;
+      const plate = `AGENT-${ag.lotSlug.toUpperCase()}`;
+      const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+      if (existing.length === 0) {
+        const plateTaken = await db.select({ id: users.id }).from(users).where(eq(users.plate, plate)).limit(1);
+        if (plateTaken.length > 0) {
+          console.error(`[seed] agent ${email} non créé : plaque ${plate} déjà utilisée`);
+          continue;
+        }
+        await db
+          .insert(users)
+          .values({
+            name: ag.name,
+            email,
+            password: AGENT_PASSWORD_HASH,
+            role: "agent",
+            plate,
+            phone: "+213 000 00 00 00",
+            trustScore: 100,
+            assignedLotId: lot.id,
+          })
+          .onConflictDoNothing();
+      } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
+        await db
+          .update(users)
+          .set({ role: "agent", password: AGENT_PASSWORD_HASH, assignedLotId: lot.id })
+          .where(eq(users.email, email));
+      }
+    } catch (e) {
+      // Un agent en erreur ne doit pas empêcher la création des autres.
+      console.error(`[seed] agent ${ag.lotSlug} :`, e);
     }
   }
 }
@@ -282,25 +338,38 @@ async function ensureDemoAgents(): Promise<void> {
 /** Crée (ou met à jour) les comptes de démonstration — idempotent. */
 async function ensureDemoAccounts(): Promise<void> {
   for (const acc of DEMO_ACCOUNTS) {
-    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, acc.email)).limit(1);
-    // Comptes créés une seule fois : on ne réécrit JAMAIS un compte existant
-    // (un changement de mot de passe ou de rôle fait par l'admin est conservé).
-    // Pour réaligner les comptes de démo sur une base déjà existante,
-    // définir explicitement RESET_DEMO_PASSWORDS=1 au démarrage.
-    if (existing.length === 0) {
-      await db.insert(users).values(acc);
-    } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
-      await db
-        .update(users)
-        .set({ role: acc.role, password: acc.password, name: acc.name })
-        .where(eq(users.email, acc.email));
+    try {
+      const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, acc.email)).limit(1);
+      // Comptes créés une seule fois : on ne réécrit JAMAIS un compte existant
+      // (un changement de mot de passe ou de rôle fait par l'admin est conservé).
+      // Pour réaligner les comptes de démo sur une base déjà existante,
+      // définir explicitement RESET_DEMO_PASSWORDS=1 au démarrage.
+      if (existing.length === 0) {
+        const plateTaken = await db.select({ id: users.id }).from(users).where(eq(users.plate, acc.plate)).limit(1);
+        if (plateTaken.length > 0) {
+          console.error(`[seed] compte ${acc.email} non créé : plaque ${acc.plate} déjà utilisée`);
+          continue;
+        }
+        await db.insert(users).values(acc).onConflictDoNothing();
+      } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
+        await db
+          .update(users)
+          .set({ role: acc.role, password: acc.password, name: acc.name })
+          .where(eq(users.email, acc.email));
+      }
+    } catch (e) {
+      console.error(`[seed] compte ${acc.email} :`, e);
     }
   }
 }
 
 async function ensureSeededInner(): Promise<void> {
+  // 1. Tables + migrations (bloquant si échec : on retentera).
   await ensureTables();
+
+  // 2. Comptes de démonstration (tolérant : un conflit n'arrête pas la suite).
   await ensureDemoAccounts();
+
   const existing = await db.select({ id: parkingLots.id }).from(parkingLots).limit(1);
   if (existing.length > 0) {
     // Base déjà initialisée : on s'assure seulement que les agents de guichet existent.

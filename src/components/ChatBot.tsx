@@ -24,6 +24,8 @@ export default function ChatBot() {
   const [chips, setChips] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const talkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Intro du robot
@@ -35,6 +37,19 @@ export default function ChatBot() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [msgs, typing, open]);
+
+  useEffect(() => {
+    return () => {
+      if (talkTimer.current) clearTimeout(talkTimer.current);
+    };
+  }, []);
+
+  /** Garde la bouche animée pendant la durée de la réponse. */
+  function speak(ms: number) {
+    setTalking(true);
+    if (talkTimer.current) clearTimeout(talkTimer.current);
+    talkTimer.current = setTimeout(() => setTalking(false), ms);
+  }
 
   useEffect(() => {
     // Calcul après le premier rendu (le robot reste caché une image).
@@ -82,12 +97,19 @@ export default function ChatBot() {
 
   async function greet() {
     setTyping(true);
-    const res = await postJSON<{ text: string; chips: string[] }>("/api/chat", { message: "" });
-    setTimeout(() => {
-      setMsgs([{ role: "bot", text: res.text, chips: res.chips }]);
-      setChips(res.chips);
+    setTalking(true);
+    try {
+      const res = await postJSON<{ text: string; chips: string[] }>("/api/chat", { message: "" });
+      setTimeout(() => {
+        setMsgs([{ role: "bot", text: res.text, chips: res.chips }]);
+        setChips(res.chips);
+        setTyping(false);
+        speak(Math.max(1400, res.text.length * 24));
+      }, 450);
+    } catch {
       setTyping(false);
-    }, 450);
+      setTalking(false);
+    }
   }
 
   function toggle() {
@@ -109,15 +131,18 @@ export default function ChatBot() {
     setMsgs((m) => [...m, { role: "user", text: clean }]);
     setInput("");
     setTyping(true);
+    setTalking(true);
     try {
       const res = await postJSON<{ text: string; chips: string[] }>("/api/chat", { message: clean });
       setTimeout(() => {
         setMsgs((m) => [...m, { role: "bot", text: res.text, chips: res.chips }]);
         setChips(res.chips);
         setTyping(false);
+        speak(Math.max(1400, res.text.length * 24));
       }, 600);
     } catch {
       setTyping(false);
+      setTalking(false);
       setMsgs((m) => [...m, { role: "bot", text: "Oups, petit souci technique. Réessayez !" }]);
     }
   }
@@ -150,7 +175,7 @@ export default function ChatBot() {
     <>
       {/* Robot mascotte + bulle de bienvenue */}
       <div
-        className="fixed right-[18px] bottom-24 z-[55] lg:right-7 lg:bottom-7"
+        className="fixed right-[18px] bottom-24 z-[55] print:hidden lg:right-7 lg:bottom-7"
         style={{ pointerEvents: "none" }}
       >
         <motion.div
@@ -205,6 +230,7 @@ export default function ChatBot() {
                 className="h-auto w-full drop-shadow-[0_14px_22px_rgba(2,8,23,0.55)] transition-transform duration-200 group-hover:scale-105"
                 waving={phase === "greeting"}
                 flying={phase === "flying"}
+                talking={talking || phase === "greeting"}
               />
             </button>
           </motion.div>
@@ -218,12 +244,12 @@ export default function ChatBot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
-            className="glass fixed right-4 bottom-[228px] z-50 flex h-[460px] w-[calc(100vw-32px)] max-w-[380px] flex-col overflow-hidden rounded-3xl shadow-2xl lg:right-6 lg:bottom-[152px]"
+            className="glass fixed right-4 bottom-[228px] z-50 flex h-[460px] w-[calc(100vw-32px)] max-w-[380px] flex-col overflow-hidden rounded-3xl shadow-2xl print:hidden lg:right-6 lg:bottom-[152px]"
           >
             {/* En-tête */}
             <div className="flex items-center gap-3 border-b border-white/5 bg-white/[0.03] px-4 py-3">
               <span className="relative grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400/25 to-cyan-400/15 ring-1 ring-emerald-400/40">
-                <Robot className="h-10 w-10 -translate-y-0.5" />
+                <Robot className="h-10 w-10 -translate-y-0.5" talking={talking} />
                 <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0b1120] bg-emerald-400" />
               </span>
               <div className="flex-1">
