@@ -32,8 +32,14 @@ function SectionTitle({
         <Icon className="h-5 w-5" />
       </span>
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-cyan-700">Section {index}</p>
-        <h2 className="text-2xl font-extrabold text-slate-900">{title}</h2>
+        {index !== "0" && (
+          <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-cyan-700">
+            Section {index.replace(/\.$/, "").split(".")[0]}
+          </p>
+        )}
+        <h2 className="text-2xl font-extrabold text-slate-900">
+          {index === "0" ? title : `${index} ${title}`}
+        </h2>
       </div>
     </div>
   );
@@ -93,26 +99,33 @@ const TOC_LEFT: [number, string, string, string][] = [
   [1, "1.1", "Lecture de la consigne officielle", "3"],
   [1, "1.2", "Objectifs qualité du projet", "3"],
   [1, "1.3", "Éléments livrés", "3"],
+  [1, "1.4", "Chiffres clés du livrable", "3"],
   [0, "2.", "Introduction générale et contexte de la problématique", "4"],
   [0, "3.", "Synthèse sur l’ingénierie des exigences (Requirements Engineering)", "5"],
   [0, "4.", "Synthèse sur les outils logiciels de tests d’applications Web", "6"],
   [0, "5.", "Levée des ambiguïtés du cahier des charges", "7"],
   [0, "6.", "Exigences fonctionnelles (EF) et non fonctionnelles (ENF)", "8"],
+  [1, "6.1", "Exigences fonctionnelles", "8"],
+  [1, "6.2", "Exigences non fonctionnelles", "8"],
   [0, "7.", "User stories et conditions d’application", "9"],
   [0, "8.", "Conception de la BDD et de l’entrepôt de données", "11"],
   [0, "9.", "Architecture globale et détaillée de l’application", "12"],
+  [1, "9.1", "Conception globale", "12"],
+  [1, "9.2", "Conception détaillée", "12"],
   [0, "10.", "Présentation détaillée de l’application réalisée", "13"],
   [1, "10.1", "Cycle de vie réel d’une réservation", "13"],
-  [1, "10.2", "Fonctionnalités côté client", "13"],
-  [1, "10.3", "Fonctionnalités côté agent de guichet", "13"],
-  [1, "10.4", "Fonctionnalités côté administrateur", "14"],
+  [1, "10.2", "Côté client", "13"],
+  [1, "10.3", "Côté agent de guichet", "13"],
+  [1, "10.4", "Côté administrateur", "14"],
   [1, "10.5", "Contrôle d’accès réellement appliqué", "14"],
   [0, "11.", "Tests, documentation et validation finale", "15"],
   [1, "11.1", "Démarche Assurance Qualité", "15"],
   [1, "11.2", "Commandes de validation", "15"],
   [0, "12.", "Requirements Engineering appliqué à SmartPark", "16"],
   [1, "12.1", "Exemple complet de traçabilité", "16"],
-  [1, "12.2", "Démarche, exemple Gherkin et espèces", "17"],
+  [1, "12.2", "Démarche suivie en cinq étapes", "17"],
+  [1, "12.3", "Exemple Gherkin complet", "17"],
+  [1, "12.4", "Traçabilité : espèces au guichet", "17"],
   [0, "13.", "User Stories détaillées : acteurs, scénarios, erreurs et critères", "18"],
   [1, "13.1", "US-01 et US-02 : réserver, créer un compte", "18"],
   [1, "13.2", "US-03 et US-04 : annuler, payer", "19"],
@@ -149,6 +162,7 @@ const TOC_RIGHT: [number, string, string, string][] = [
   [0, "19.", "Modifications réalisées et éléments restant à vérifier", "35"],
   [1, "19.1", "Modifications réellement effectuées", "35"],
   [1, "19.2", "Éléments restant à vérifier / compléter", "36"],
+  [1, "19.3", "Remise en service sur Vercel / Neon", "36"],
   [0, "20.", "Conclusion, bibliographie et répartition des rôles", "37"],
   [1, "20.1", "Répartition déclarée des rôles du groupe", "37"],
   [1, "20.2", "Bibliographie et sources techniques", "37"],
@@ -236,9 +250,9 @@ export default function RapportPage() {
           <p className="mb-4 text-[11px] text-slate-500">
             Sections et sous-sections numérotées ; la conclusion, la bibliographie et la répartition des rôles sont placées en section 20, à la fin du rapport.
           </p>
-          <div className="grid grid-cols-2 gap-x-7 text-[12px] leading-[1.45] text-slate-700">
+          <div className="grid grid-cols-2 gap-x-7 text-[12px] leading-[1.35] text-slate-700">
             {[TOC_LEFT, TOC_RIGHT].map((col, ci) => (
-              <div key={ci} className="space-y-0.5">
+              <div key={ci} className="space-y-0">
                 {col.map(([level, num, label, page]) => (
                   <div
                     key={num + label}
@@ -258,11 +272,11 @@ export default function RapportPage() {
 
       {/* PAGE 3 — SUJET ET OBJECTIFS */}
       <Page pageNumber={3}>
-        <SectionTitle icon={ListChecks} index="1" title="Lecture du sujet et objectifs du mini-projet" />
+        <SectionTitle icon={ListChecks} index="1." title="Lecture du sujet et objectifs du mini-projet" />
         <div className="grid gap-6 md:grid-cols-[1.05fr_.95fr]">
           <div>
             <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-5">
-              <h3 className="mb-3 text-lg font-bold text-cyan-900">Lecture de la consigne officielle</h3>
+              <h3 className="mb-3 text-lg font-bold text-cyan-900">1.1 Lecture de la consigne officielle</h3>
               <p className="text-sm leading-relaxed text-slate-700">
                 Le sujet exige explicitement : une synthèse sur le <b>Requirements Engineering</b>, une synthèse sur les
                 <b> outils de test web</b>, le <b>développement d’un prototype SmartPark</b>, le <b>test de certaines méthodes</b>
@@ -272,7 +286,7 @@ export default function RapportPage() {
               </p>
             </div>
             <div className="mt-5 rounded-2xl border border-slate-200 p-5">
-              <h3 className="text-lg font-bold text-slate-900">Objectifs qualité du projet</h3>
+              <h3 className="text-lg font-bold text-slate-900">1.2 Objectifs qualité du projet</h3>
               <ul className="mt-3 space-y-2 text-sm text-slate-700">
                 <li>• Fiabilité : ne jamais orienter vers une place fantôme.</li>
                 <li>• Sécurité : sessions réelles, rôles, hashage mot de passe.</li>
@@ -285,7 +299,7 @@ export default function RapportPage() {
           </div>
           <div className="space-y-5">
             <div className="rounded-2xl border border-slate-200 p-5">
-              <h3 className="text-lg font-bold text-slate-900">Éléments livrés</h3>
+              <h3 className="text-lg font-bold text-slate-900">1.3 Éléments livrés</h3>
               <ul className="mt-3 space-y-2 text-sm text-slate-700">
                 <li>• Site web déployé et portable</li>
                 <li>• Base de données PostgreSQL réelle (Neon)</li>
@@ -296,7 +310,7 @@ export default function RapportPage() {
               </ul>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-              <h3 className="text-lg font-bold text-slate-900">Chiffres clés du livrable</h3>
+              <h3 className="text-lg font-bold text-slate-900">1.4 Chiffres clés du livrable</h3>
               <div className="mt-3 grid grid-cols-2 gap-3 text-sm text-slate-700">
                 <div><b>56</b> tests Vitest</div>
                 <div><b>3</b> rôles (client, agent, admin)</div>
@@ -310,7 +324,7 @@ export default function RapportPage() {
 
       {/* PAGE 4 — INTRODUCTION */}
       <Page pageNumber={4}>
-        <SectionTitle icon={BookOpen} index="2" title="Introduction générale et contexte de la problématique" />
+        <SectionTitle icon={BookOpen} index="2." title="Introduction générale et contexte de la problématique" />
         <div className="space-y-4 text-[14px] leading-7 text-slate-700 text-justify">
           <p>
             La ville de Tizi-Ouzou connaît une croissance continue de sa circulation urbaine. Cette réalité se traduit par un
@@ -348,7 +362,7 @@ export default function RapportPage() {
 
       {/* PAGE 5 — REQUIREMENTS */}
       <Page pageNumber={5}>
-        <SectionTitle icon={FileText} index="3" title="Synthèse sur l’ingénierie des exigences (Requirements Engineering)" />
+        <SectionTitle icon={FileText} index="3." title="Synthèse sur l’ingénierie des exigences (Requirements Engineering)" />
         <div className="space-y-4 text-[14px] leading-7 text-slate-700 text-justify">
           <p>
             L’ingénierie des exigences désigne l’ensemble des activités qui permettent d’identifier, comprendre, analyser, formaliser,
@@ -402,7 +416,7 @@ export default function RapportPage() {
 
       {/* PAGE 6 — TESTS WEB */}
       <Page pageNumber={6}>
-        <SectionTitle icon={ShieldCheck} index="4" title="Synthèse sur les outils logiciels de tests d’applications Web" />
+        <SectionTitle icon={ShieldCheck} index="4." title="Synthèse sur les outils logiciels de tests d’applications Web" />
         <p className="text-[14px] leading-7 text-slate-700 text-justify">
           Le test logiciel vise à vérifier que le produit répond aux besoins, qu’il ne comporte pas d’erreurs bloquantes et qu’il maintient
           un comportement stable lorsqu’on le fait évoluer. Dans les applications web modernes, on distingue plusieurs niveaux : tests unitaires,
@@ -437,7 +451,7 @@ export default function RapportPage() {
 
       {/* PAGE 8 — AMBIGUITES */}
       <Page pageNumber={7}>
-        <SectionTitle icon={CheckCircle2} index="5" title="Levée des ambiguïtés du cahier des charges" />
+        <SectionTitle icon={CheckCircle2} index="5." title="Levée des ambiguïtés du cahier des charges" />
         <div className="grid gap-3 text-sm leading-6 text-slate-700 md:grid-cols-2">
           {[
             ["A1", "Deux automobilistes demandent la même place en même temps.", "Réservation atomique avec SELECT … FOR UPDATE SKIP LOCKED."],
@@ -460,10 +474,10 @@ export default function RapportPage() {
 
       {/* PAGE 9 — EF ENF */}
       <Page pageNumber={8}>
-        <SectionTitle icon={ListChecks} index="6" title="Exigences fonctionnelles (EF) et non fonctionnelles (ENF)" />
+        <SectionTitle icon={ListChecks} index="6." title="Exigences fonctionnelles (EF) et non fonctionnelles (ENF)" />
         <div className="grid gap-6 md:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-lg font-bold text-slate-900">Exigences fonctionnelles</h3>
+            <h3 className="mb-3 text-lg font-bold text-slate-900">6.1 Exigences fonctionnelles</h3>
             <ul className="space-y-2 text-sm leading-6 text-slate-700">
               <li><b>EF-01</b> Consulter l’occupation des parkings en temps réel</li>
               <li><b>EF-02</b> Visualiser la ville sur une carte SIG</li>
@@ -480,7 +494,7 @@ export default function RapportPage() {
             </ul>
           </div>
           <div>
-            <h3 className="mb-3 text-lg font-bold text-slate-900">Exigences non fonctionnelles</h3>
+            <h3 className="mb-3 text-lg font-bold text-slate-900">6.2 Exigences non fonctionnelles</h3>
             <ul className="space-y-2 text-sm leading-6 text-slate-700">
               <li><b>ENF-01</b> Ergonomie et simplicité d’utilisation</li>
               <li><b>ENF-02</b> Performance et temps de réponse</li>
@@ -497,7 +511,7 @@ export default function RapportPage() {
 
       {/* PAGE 9 — USER STORIES */}
       <Page pageNumber={9}>
-        <SectionTitle icon={Users} index="7" title="User stories et conditions d’application" />
+        <SectionTitle icon={Users} index="7." title="User stories et conditions d’application" />
         <div className="space-y-4 text-sm leading-7 text-slate-700">
           {[
             ["US-01", "Réserver une place fiable", "Étant donné une porte d’entrée et un parking avec places certifiées, quand je réserve, alors une place saine m’est attribuée et bloquée."],
@@ -516,7 +530,7 @@ export default function RapportPage() {
 
       {/* PAGE 11 — USER STORIES (suite) */}
       <Page pageNumber={10}>
-        <SectionTitle icon={Users} index="7" title="User stories et conditions d’application (suite)" />
+        <SectionTitle icon={Users} index="7." title="User stories et conditions d’application (suite)" />
         <div className="space-y-4 text-sm leading-7 text-slate-700">
           {[
             ["US-05", "Clôture admin", "Quand l’administrateur clôture, alors la place est remise en service."],
@@ -535,7 +549,7 @@ export default function RapportPage() {
 
       {/* PAGE 12 — BDD */}
       <Page pageNumber={11}>
-        <SectionTitle icon={Database} index="8" title="Conception de la BDD et de l’entrepôt de données" />
+        <SectionTitle icon={Database} index="8." title="Conception de la BDD et de l’entrepôt de données" />
         <p className="text-[14px] leading-7 text-slate-700 text-justify">
           La persistance repose sur PostgreSQL via Drizzle ORM. Le schéma comprend les entités nécessaires au fonctionnement réel du système,
           ainsi qu’un mini-entrepôt de données pour les tableaux de bord. Le modèle supporte le multi-utilisateur, les trois rôles
@@ -548,18 +562,18 @@ export default function RapportPage() {
 
       {/* PAGE 13 — ARCHITECTURE */}
       <Page pageNumber={12}>
-        <SectionTitle icon={Cpu} index="9" title="Architecture globale et détaillée de l’application" />
+        <SectionTitle icon={Cpu} index="9." title="Architecture globale et détaillée de l’application" />
         <Figure src="/images/rapport-architecture.svg" alt="architecture" caption="Figure 2 — Architecture globale : front-end, API, logique métier, données et rôles." className="h-auto" />
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 p-5">
-            <h3 className="font-bold text-slate-900">Conception globale</h3>
+            <h3 className="font-bold text-slate-900">9.1 Conception globale</h3>
             <p className="mt-2 text-sm leading-7 text-slate-700">
               L’application adopte une architecture full-stack intégrée basée sur Next.js App Router, ce qui facilite la traçabilité,
               le déploiement et la cohérence entre front-end, API et données.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 p-5">
-            <h3 className="font-bold text-slate-900">Conception détaillée</h3>
+            <h3 className="font-bold text-slate-900">9.2 Conception détaillée</h3>
             <p className="mt-2 text-sm leading-7 text-slate-700">
               La logique métier est isolée dans <code>src/lib</code> : géographie (Dijkstra), tarification, fiabilité et fraude, chatbot,
               autorisation, caisse (<code>cashier.ts</code> : confirmation des espèces et construction du reçu) et authentification JWT.
@@ -572,7 +586,8 @@ export default function RapportPage() {
 
       {/* PAGE 12 — PROTOTYPE */}
       <Page pageNumber={13}>
-        <SectionTitle icon={MonitorCog} index="10" title="Présentation détaillée de l’application réalisée" />
+        <SectionTitle icon={MonitorCog} index="10." title="Présentation détaillée de l’application réalisée" />
+        <h3 className="mb-2 text-sm font-bold text-slate-900">10.1 Cycle de vie réel d’une réservation</h3>
         <Figure src="/images/rapport-workflow.svg" alt="workflow" caption="Figure 3 — Flux fonctionnel réel : login, réservation, QR, paiement carte ou espèces au guichet, reçu." className="h-auto" />
         <p className="mt-4 text-center text-[12px] text-slate-500">
           Chaque parking possède un agent de guichet (rôle <code>agent</code>, <code>users.assigned_lot_id</code>) : c’est le seul
@@ -580,7 +595,7 @@ export default function RapportPage() {
         </p>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 p-4">
-            <h3 className="text-sm font-bold text-slate-900">Côté client</h3>
+            <h3 className="text-sm font-bold text-slate-900">10.2 Côté client</h3>
             <ul className="mt-2 space-y-1.5 text-[13px] leading-6 text-slate-700">
               <li>• Compte, connexion, score de confiance</li>
               <li>• Carte SIG, itinéraire, recommandation</li>
@@ -593,7 +608,7 @@ export default function RapportPage() {
             </ul>
           </div>
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <h3 className="text-sm font-bold text-amber-900">Côté agent de guichet</h3>
+            <h3 className="text-sm font-bold text-amber-900">10.3 Côté agent de guichet</h3>
             <ul className="mt-2 space-y-1.5 text-[13px] leading-6 text-slate-700">
               <li>• Page <code>/agent</code> dédiée au parking affecté</li>
               <li>• Liste des demandes espèces en attente</li>
@@ -608,10 +623,10 @@ export default function RapportPage() {
 
       {/* PAGE 15 — PROTOTYPE (suite) : ADMINISTRATION ET PERMISSIONS */}
       <Page pageNumber={14}>
-        <SectionTitle icon={MonitorCog} index="10" title="Présentation détaillée (suite) : administration et contrôle d’accès" />
+        <SectionTitle icon={MonitorCog} index="10." title="Présentation détaillée (suite) : administration et contrôle d’accès" />
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 p-4">
-            <h3 className="text-sm font-bold text-slate-900">Côté administrateur</h3>
+            <h3 className="text-sm font-bold text-slate-900">10.4 Côté administrateur</h3>
             <ul className="mt-2 space-y-1.5 text-[13px] leading-6 text-slate-700">
               <li>• Tableau de bord et réservations</li>
               <li>• Journal des paiements</li>
@@ -624,7 +639,7 @@ export default function RapportPage() {
             </ul>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <h3 className="text-sm font-bold text-slate-900">Contrôle d’accès réellement appliqué</h3>
+            <h3 className="text-sm font-bold text-slate-900">10.5 Contrôle d’accès réellement appliqué</h3>
             <table className="mt-3 w-full border-collapse text-[12px]">
               <thead>
                 <tr className="bg-slate-100">
@@ -655,7 +670,8 @@ export default function RapportPage() {
 
       {/* PAGE 16 — TESTS DOCS */}
       <Page pageNumber={15}>
-        <SectionTitle icon={GitGraph} index="11" title="Tests, documentation et validation finale" />
+        <SectionTitle icon={GitGraph} index="11." title="Tests, documentation et validation finale" />
+        <h3 className="mb-2 text-sm font-bold text-slate-900">11.1 Démarche Assurance Qualité</h3>
         <p className="text-[14px] leading-7 text-slate-700 text-justify">
           Le prototype a été développé avec Next.js, React, TypeScript, Tailwind CSS, PostgreSQL, Drizzle ORM, Framer Motion et Recharts.
           Les tests (unitaires et d’intégration) sont exécutés avec Vitest — 56 tests au total — et la documentation technique est générée
@@ -663,14 +679,14 @@ export default function RapportPage() {
         </p>
         <Figure src="/images/rapport-quality.svg" alt="quality" caption="Figure 4 — Pipeline qualité du projet." className="mt-6 h-auto" />
         <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5">
-          <h3 className="font-bold text-slate-900">Commandes de validation</h3>
+          <h3 className="font-bold text-slate-900">11.2 Commandes de validation</h3>
           <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 text-[12px] leading-6 text-emerald-300">{`npx next typegen\nnpm exec tsc -- --noEmit\nnpm run build\nnpx vitest run`}</pre>
         </div>
       </Page>
 
       {/* PAGE 16 — INGENIERIE DES EXIGENCES APPLIQUEE */}
       <Page pageNumber={16}>
-        <SectionTitle icon={FileText} index="12" title="Requirements Engineering appliqué à SmartPark" />
+        <SectionTitle icon={FileText} index="12." title="Requirements Engineering appliqué à SmartPark" />
         <div className="space-y-4 text-[14px] leading-7 text-slate-700 text-justify">
           <p>
             Le besoin initial est simple : un automobiliste veut trouver une place réellement libre sans perdre du temps
@@ -684,7 +700,7 @@ export default function RapportPage() {
           </p>
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 p-5">
-          <h3 className="font-bold text-slate-900">Exemple complet de traçabilité : « Réserver une place fiable »</h3>
+          <h3 className="font-bold text-slate-900">12.1 Exemple complet de traçabilité : « Réserver une place fiable »</h3>
           <ol className="mt-3 space-y-2 text-sm leading-7 text-slate-700">
             <li><b>Besoin utilisateur :</b> « Je veux une place réellement libre, sans conflit avec un autre conducteur. »</li>
             <li><b>EF-06 :</b> réserver une place fiable de manière atomique.</li>
@@ -713,9 +729,9 @@ export default function RapportPage() {
 
       {/* PAGE 19 — REQUIREMENTS (suite) */}
       <Page pageNumber={17}>
-        <SectionTitle icon={FileText} index="12" title="Requirements Engineering (suite) : démarche, Gherkin et espèces" />
+        <SectionTitle icon={FileText} index="12." title="Requirements Engineering (suite) : démarche, Gherkin et espèces" />
         <div className="mb-4 rounded-2xl border border-slate-200 p-4">
-          <h3 className="font-bold text-slate-900">Démarche suivie en cinq étapes</h3>
+          <h3 className="font-bold text-slate-900">12.2 Démarche suivie en cinq étapes</h3>
           <div className="mt-2 grid gap-2 text-[13px] leading-6 text-slate-700 md:grid-cols-2">
             <p>• <b>Élicitation :</b> observation du terrain, entretiens et reformulation du besoin.</p>
             <p>• <b>Analyse :</b> détection des conflits, des zones d’ambiguïté et des risques.</p>
@@ -725,7 +741,7 @@ export default function RapportPage() {
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-          <h3 className="font-bold text-slate-900">Exemple Gherkin complet</h3>
+          <h3 className="font-bold text-slate-900">12.3 Exemple Gherkin complet</h3>
           <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 text-[12px] leading-6 text-emerald-300">{`Fonctionnalité : Réserver une place fiable
   Scénario : réservation atomique
     Étant donné un client authentifié
@@ -736,7 +752,7 @@ export default function RapportPage() {
     Et la réservation expire si aucun check-in n’a lieu avant 15 minutes`}</pre>
         </div>
         <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-slate-700">
-          <h3 className="font-bold text-slate-900">Traçabilité : paiement en espèces au guichet (EF-09 / US-07)</h3>
+          <h3 className="font-bold text-slate-900">12.4 Traçabilité : paiement en espèces au guichet (EF-09 / US-07)</h3>
           <p className="mt-1.5 text-[13px]">
             Client → <code>PATCH /api/reservations/[id]</code> (checkout espèces) → réservation <code>awaiting_cash</code>, paiement
             <code> pending</code> → l’agent du parking confirme via <code>PATCH /api/agent/reservations/[id]</code> →
@@ -752,8 +768,12 @@ export default function RapportPage() {
         <Page key={start} pageNumber={18 + idx}>
           <SectionTitle
             icon={Users}
-            index="13"
-            title={idx === 0 ? "User Stories détaillées : acteurs, scénarios, erreurs et critères" : `User Stories détaillées (suite ${idx + 1}/3)`}
+            index={["13.1", "13.2", "13.3"][idx]}
+            title={[
+              "US-01 et US-02 : réserver, créer un compte",
+              "US-03 et US-04 : annuler, payer",
+              "US-05 et US-06 : clôture admin, suppression client",
+            ][idx]}
           />
           <div className="space-y-4 text-[13px] leading-6 text-slate-700">
             {US_DETAILS.slice(start, start + 2).map(([id, actor, pre, main, alt, errors, accept]) => (
@@ -773,10 +793,10 @@ export default function RapportPage() {
 
       {/* PAGE 23 — US-07 & US-08 DETAILLEES */}
       <Page pageNumber={21}>
-        <SectionTitle icon={Users} index="13" title="User Stories détaillées (suite 1/2) : espèces au guichet et zone" />
+        <SectionTitle icon={Users} index="13." title="User Stories détaillées (suite) : espèces au guichet et zone" />
         <div className="space-y-4 text-[13px] leading-6 text-slate-700">
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <p className="font-bold text-amber-900">US-07 — Payer en espèces au guichet (agent de parking)</p>
+            <p className="font-bold text-amber-900">13.4 US-07 — Payer en espèces au guichet (agent de parking)</p>
             <p className="mt-2"><b>Acteur :</b> Agent de guichet (rôle <code>agent</code>) ; le client est le demandeur.</p>
             <p className="mt-1"><b>Préconditions :</b> réservation <code>active</code> ; l’agent est affecté au parking de la réservation
               (<code>users.assigned_lot_id</code>) ; un paiement espèces <code>pending</code> existe (<code>awaiting_cash</code>).</p>
@@ -793,7 +813,7 @@ export default function RapportPage() {
               Test d’intégration dédié dans <code>api-integration.test.ts</code>.</p>
           </div>
           <div className="rounded-2xl border border-slate-200 p-4">
-            <p className="font-bold text-cyan-700">US-08 — Choisir la zone de stationnement</p>
+            <p className="font-bold text-cyan-700">13.5 US-08 — Choisir la zone de stationnement</p>
             <p className="mt-2"><b>Acteur :</b> Client connecté.</p>
             <p className="mt-1"><b>Préconditions :</b> le parking possède plusieurs zones (Nord / Sud, A / B / C…) ; une place est
               assignable dans la zone demandée.</p>
@@ -812,7 +832,7 @@ export default function RapportPage() {
 
       {/* PAGE 24 — US-07 & US-08 : GHERKIN ET TESTS */}
       <Page pageNumber={22}>
-        <SectionTitle icon={Users} index="13" title="User Stories détaillées (suite 2/2) : Gherkin et tests associés" />
+        <SectionTitle icon={Users} index="13.6" title="Gherkin et tests associés" />
         <div className="space-y-4 text-[13px] leading-6 text-slate-700">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="font-bold text-slate-900">Gherkin — paiement en espèces au guichet</p>
@@ -840,7 +860,8 @@ export default function RapportPage() {
 
       {/* PAGE 25 — MLD DETAILLE */}
       <Page pageNumber={23} className="tight">
-        <SectionTitle icon={Database} index="14" title="MLD détaillé, contraintes, relations et intégration spatiale" />
+        <SectionTitle icon={Database} index="14." title="MLD détaillé, contraintes, relations et intégration spatiale" />
+        <h3 className="mb-2 text-sm font-bold text-slate-900">14.1 MLD détaillé et structure des tables</h3>
         <table className="w-full border-collapse text-[12px]">
           <thead>
             <tr className="bg-slate-100">
@@ -873,10 +894,10 @@ export default function RapportPage() {
 
       {/* PAGE 26 — MLD (suite) : REQUETES ET SUPPRESSION */}
       <Page pageNumber={24} className="dense">
-        <SectionTitle icon={Database} index="14" title="MLD détaillé (suite) : requêtes SQL et règles de suppression" />
+        <SectionTitle icon={Database} index="14." title="MLD détaillé (suite) : requêtes SQL et règles de suppression" />
         <div className="grid gap-4 text-sm text-slate-700">
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">Requêtes représentatives réellement utilisées</p>
+            <p className="font-bold text-slate-900">14.2 Requêtes représentatives réellement utilisées</p>
             <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 text-[11px] leading-6 text-emerald-300">{`-- Disponibilité fiable par parking (lib/server.ts)
 SELECT lot_id, COUNT(*) FILTER (
   WHERE status='free' AND sensor_ok=true
@@ -904,7 +925,7 @@ WHERE id IN (SELECT id FROM parking_spots
   ORDER BY id FOR UPDATE SKIP LOCKED);`}</pre>
           </div>
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">Règles de suppression réellement en place</p>
+            <p className="font-bold text-slate-900">14.3 Règles de suppression réellement en place</p>
             <table className="mt-3 w-full border-collapse text-[11px]">
               <thead>
                 <tr className="bg-slate-100">
@@ -933,9 +954,9 @@ WHERE id IN (SELECT id FROM parking_spots
 
       {/* PAGE 27 — MLD (suite) : INTEGRITE ET STATUTS */}
       <Page pageNumber={25}>
-        <SectionTitle icon={Database} index="14" title="MLD détaillé (suite) : intégrité, géolocalisation et statuts métier" />
+        <SectionTitle icon={Database} index="14." title="MLD détaillé (suite) : intégrité, géolocalisation et statuts métier" />
         <div className="rounded-2xl border border-slate-200 p-5 text-sm text-slate-700">
-          <p className="font-bold text-slate-900">Intégrité & géolocalisation — vérification faite sur le code</p>
+          <p className="font-bold text-slate-900">14.4 Intégrité et géolocalisation — vérification faite sur le code</p>
           <ul className="mt-2 space-y-1.5 leading-7">
             <li>• Contraintes d’unicité effectives : <code>users.email</code>, <code>users.plate</code>,
               <code> parking_spots(lot_id, code)</code>, <code>reservations.code</code>.</li>
@@ -949,7 +970,7 @@ WHERE id IN (SELECT id FROM parking_spots
           </ul>
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 p-5 text-sm text-slate-700">
-          <p className="font-bold text-slate-900">Statuts métier utilisés par le schéma et le code</p>
+          <p className="font-bold text-slate-900">14.5 Statuts métier utilisés par le schéma et le code</p>
           <table className="mt-3 w-full border-collapse text-[12px]">
             <thead>
               <tr className="bg-slate-100">
@@ -976,9 +997,9 @@ WHERE id IN (SELECT id FROM parking_spots
 
       {/* PAGE 28 — TESTS REELS */}
       <Page pageNumber={26} className="tight">
-        <SectionTitle icon={GitGraph} index="15" title="Preuves de tests : cas réels, code Vitest et résultat vérifié" />
+        <SectionTitle icon={GitGraph} index="15." title="Preuves de tests : cas réels, code Vitest et résultat vérifié" />
         <div className="rounded-2xl border border-slate-200 p-5">
-          <h3 className="font-bold text-slate-900">Échantillon représentatif des cas réellement codés</h3>
+          <h3 className="font-bold text-slate-900">15.1 Échantillon représentatif des cas réellement codés</h3>
           <table className="mt-4 w-full border-collapse text-[12px]">
             <thead>
               <tr className="bg-slate-100">
@@ -1021,10 +1042,10 @@ WHERE id IN (SELECT id FROM parking_spots
 
       {/* PAGE 29 — TESTS (suite) : CODE ET RESULTAT */}
       <Page pageNumber={27} className="dense">
-        <SectionTitle icon={GitGraph} index="15" title="Preuves de tests (suite) : extraits de code et résultat d’exécution" />
+        <SectionTitle icon={GitGraph} index="15." title="Preuves de tests (suite) : extraits de code et résultat d’exécution" />
         <div className="grid gap-5 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">Exemple réel issu de pricing.test.ts</p>
+            <p className="font-bold text-slate-900">15.2 Extraits de code réels — exemple issu de pricing.test.ts</p>
             <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 text-[11px] leading-6 text-emerald-300">{`it("majore de 25 % en heure de pointe", () => {
   const q = quoteParking(40, 60, true, null);
   expect(q.rushApplied).toBe(true);
@@ -1033,7 +1054,7 @@ WHERE id IN (SELECT id FROM parking_spots
 });`}</pre>
           </div>
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">Résultat réellement exécuté</p>
+            <p className="font-bold text-slate-900">15.3 Résultat réellement exécuté</p>
             <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 text-[11px] leading-6 text-cyan-300">{`Commande : npx vitest run
 Fichiers : 6 passés sur 6
   geo.test.ts ............ 7 tests
@@ -1073,9 +1094,9 @@ Tests : 56 passés sur 56
 
       {/* PAGE 30 — TESTS (suite) : INTEGRATION ET REPARTITION */}
       <Page pageNumber={28}>
-        <SectionTitle icon={GitGraph} index="15" title="Preuves de tests (suite) : test d’intégration et répartition des 56 tests" />
+        <SectionTitle icon={GitGraph} index="15." title="Preuves de tests (suite) : test d’intégration et répartition des 56 tests" />
         <div className="rounded-2xl border border-slate-200 p-5">
-          <p className="font-bold text-slate-900">Exemple réel d’un test d’intégration</p>
+          <p className="font-bold text-slate-900">15.4 Test d’intégration réel — exemple exécuté</p>
           <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 text-[11px] leading-6 text-emerald-300">{`// Le client B tente d'annuler la réservation de A → 403
 await setSession(userBId);
 const denied = await patchReservation(
@@ -1089,7 +1110,7 @@ const still = await db.select({ status: reservations.status })
 expect(still[0].status).toBe("pending");`}</pre>
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 p-5">
-          <p className="font-bold text-slate-900">Répartition réelle des 56 tests par fichier</p>
+          <p className="font-bold text-slate-900">15.5 Répartition des 56 tests par fichier</p>
           <table className="mt-3 w-full border-collapse text-[12px]">
             <thead>
               <tr className="bg-slate-100">
@@ -1120,11 +1141,11 @@ expect(still[0].status).toBe("pending");`}</pre>
       </Page>
 
       {/* PAGE 31 — DOCS, PAIEMENT, SECURITE, ENF */}
-      <Page pageNumber={29}>
-        <SectionTitle icon={ShieldCheck} index="16" title="TypeDoc, QR/paiement, sécurité et ENF mesurables" />
+      <Page pageNumber={29} className="dense">
+        <SectionTitle icon={ShieldCheck} index="16." title="TypeDoc, QR/paiement, sécurité et ENF mesurables" />
         <div className="grid gap-5 md:grid-cols-2 text-sm text-slate-700">
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">TypeDoc — commande exacte et preuve</p>
+            <p className="font-bold text-slate-900">16.1 TypeDoc — commande exacte et preuve</p>
             <p className="mt-2 leading-7">
               Le dépôt contient la documentation HTML générée dans <code>public/docs/index.html</code>, intitulée
               « SmartPark Tizi-Ouzou — Documentation technique ». La commande exacte est désormais scriptée dans
@@ -1148,7 +1169,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">QR code et paiement : réel contre simulé</p>
+            <p className="font-bold text-slate-900">16.2 QR code et paiement : réel contre simulé</p>
             <ul className="mt-2 space-y-1.5 leading-6">
               <li>• Le QR affiche localement <code>SMARTPARK|code</code> via <code>QRBadge.tsx</code>.</li>
               <li>• Le check-in exige une réservation <code>pending</code> non expirée ; les autres statuts sont rejetés.</li>
@@ -1163,9 +1184,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 32 — SECURITE ET ROLES */}
       <Page pageNumber={30}>
-        <SectionTitle icon={ShieldCheck} index="16" title="Sécurité et rôles réellement codés" />
+        <SectionTitle icon={ShieldCheck} index="16.3" title="Sécurité et rôles réellement codés" />
         <div className="rounded-2xl border border-slate-200 p-5">
-          <h3 className="font-bold text-slate-900">Sécurité et rôles réellement codés</h3>
           <ul className="mt-3 space-y-2 text-sm leading-7 text-slate-700">
             <li>• Inscription avec contrôle des champs (<code>validateSignup</code>) : nom en lettres, email valide, mot de passe de 8 caractères minimum avec lettre et chiffre, matricule au format algérien (code wilaya 01 à 58), téléphone 10 chiffres, puis hachage <code>bcrypt.hash(..., 10)</code>.</li>
             <li>• Connexion par <code>bcrypt.compare</code>, sans comparaison de mot de passe en clair.</li>
@@ -1192,9 +1212,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 33 — ENF VERIFIABLES */}
       <Page pageNumber={31}>
-        <SectionTitle icon={ShieldCheck} index="16" title="ENF vérifiables, objectifs et mesures" />
+        <SectionTitle icon={ShieldCheck} index="16.4" title="ENF vérifiables, objectifs et mesures" />
         <div className="rounded-2xl border border-slate-200 p-5">
-          <h3 className="font-bold text-slate-900">ENF vérifiables, objectifs et mesures</h3>
           <table className="mt-4 w-full border-collapse text-[12px]">
             <thead>
               <tr className="bg-slate-100">
@@ -1225,10 +1244,10 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 34 — ARCHITECTURE DETAILLEE */}
       <Page pageNumber={32}>
-        <SectionTitle icon={Cpu} index="17" title="Architecture détaillée, flux de données et captures réelles" />
+        <SectionTitle icon={Cpu} index="17." title="Architecture détaillée, flux de données et captures réelles" />
         <div className="grid gap-5 md:grid-cols-2 text-sm text-slate-700">
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">Composants réellement présents</p>
+            <p className="font-bold text-slate-900">17.1 Composants réellement présents</p>
             <ul className="mt-3 space-y-1 text-[13px] leading-6">
               <li>• Frontend : <code>/</code>, <code>/carte</code>, <code>/reservations</code>, <code>/agent</code>, <code>/admin</code>, <code>/login</code>, <code>/signup</code>, <code>/spec</code>, <code>/rapport</code>.</li>
               <li>• Backend : routes auth, parkings, reservations, receipt, agent, admin, chat, route-optimize, recommend, simulate, health.</li>
@@ -1238,7 +1257,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
             </ul>
           </div>
           <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="font-bold text-slate-900">Flux réel d’une réservation</p>
+            <p className="font-bold text-slate-900">17.2 Flux réel d’une réservation</p>
             <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[13px] leading-6">
               <li>Le client choisit un parking, une zone (Nord/Sud/A/B…) et une durée.</li>
               <li><code>POST /api/reservations</code> contrôle la fraude, la zone et le devis.</li>
@@ -1251,7 +1270,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
           </div>
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p className="font-bold text-slate-900">Captures d’écran réelles du prototype</p>
+          <p className="font-bold text-slate-900">17.3 Captures d’écran réelles du prototype</p>
           <p className="mt-1 text-[12px] leading-6 text-slate-600">
             Prises sur l’application exécutée localement (build de production + PostgreSQL), sans retouche.
           </p>
@@ -1274,7 +1293,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 35 — GALERIE D'ECRAN */}
       <Page pageNumber={33}>
-        <SectionTitle icon={MonitorCog} index="17" title="Galerie d’écran : carte, admin, guichet, robot et reçu" />
+        <SectionTitle icon={MonitorCog} index="17.4" title="Galerie d’écran : carte, admin, guichet, robot et reçu" />
         <p className="text-[13px] leading-6 text-slate-600">
           Captures réelles prises sur l’application exécutée localement (build de production + PostgreSQL), sans retouche.
           Les fichiers source se trouvent dans <code>public/images/screens/</code>.
@@ -1321,7 +1340,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 36 — TABLEAU DE CONFORMITÉ */}
       <Page pageNumber={34}>
-        <SectionTitle icon={CheckCircle2} index="18" title="Tableau de conformité final" />
+        <SectionTitle icon={CheckCircle2} index="18." title="Tableau de conformité final" />
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-slate-100">
@@ -1355,9 +1374,9 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 37 — MODIFICATIONS */}
       <Page pageNumber={35} className="tight-list">
-        <SectionTitle icon={ListChecks} index="19" title="Modifications réalisées et éléments restant à vérifier" />
+        <SectionTitle icon={ListChecks} index="19." title="Modifications réalisées et éléments restant à vérifier" />
         <div className="rounded-2xl border border-slate-200 p-5 text-[13px] leading-6 text-slate-700">
-          <h3 className="font-bold text-slate-900">Modifications réellement effectuées</h3>
+          <h3 className="font-bold text-slate-900">19.1 Modifications réellement effectuées</h3>
           <ul className="mt-3 grid gap-x-6 gap-y-1.5 md:grid-cols-2">
             <li>• pages 15 à 37 réellement ajoutées et vérifiées contre le code source ;</li>
             <li>• <b>vulnérabilité IDOR corrigée</b> dans <code>PATCH /api/reservations/[id]</code> + 14 tests (6 unitaires d’autorisation + 8 d’intégration) couvrant 401/403/429/200/400/404 ;</li>
@@ -1382,9 +1401,9 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 38 — RESTE A VERIFIER ET DEPLOIEMENT */}
       <Page pageNumber={36}>
-        <SectionTitle icon={ListChecks} index="19" title="Points restant à vérifier et remise en service sur Vercel / Neon" />
+        <SectionTitle icon={ListChecks} index="19." title="Points restant à vérifier et remise en service sur Vercel / Neon" />
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-[13px] leading-6 text-slate-700">
-          <h3 className="font-bold text-amber-900">Éléments restant à vérifier / compléter</h3>
+          <h3 className="font-bold text-amber-900">19.2 Éléments restant à vérifier / compléter</h3>
           <ul className="mt-3 space-y-2">
             <li>• paiement réel SATIM / passerelle bancaire : non branché (transactions simulées, contrôle de Luhn uniquement) ;</li>
             <li>• tests E2E navigateur (Cypress/Playwright) et journal CSRF : non implémentés ;</li>
@@ -1392,7 +1411,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
           </ul>
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 p-5 text-[13px] leading-6 text-slate-700">
-          <h3 className="font-bold text-slate-900">Remise en service de la connexion, de l’inscription et des comptes agents</h3>
+          <h3 className="font-bold text-slate-900">19.3 Remise en service de la connexion, de l’inscription et des comptes agents</h3>
           <ol className="mt-2 list-decimal space-y-2 pl-5">
             <li>Dans Vercel → Settings → Environment Variables : vérifier <code>DATABASE_URL</code> (Neon). <code>JWT_SECRET</code> est recommandé ; s’il manque, un secret de session est dérivé automatiquement de <code>DATABASE_URL</code>.</li>
             <li>Redéployer. Au premier appel API, l’amorçage crée les tables manquantes, exécute les migrations (<code>ADD COLUMN IF NOT EXISTS</code>) et recrée les agents de démo si la base Neon ne les contient pas.</li>
@@ -1424,7 +1443,7 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
 
       {/* PAGE 37 — CONCLUSION */}
       <Page pageNumber={37} className="dense">
-        <SectionTitle icon={BookOpen} index="20" title="Conclusion, bibliographie et répartition des rôles" />
+        <SectionTitle icon={BookOpen} index="20." title="Conclusion, bibliographie et répartition des rôles" />
         <div className="space-y-3 text-[13px] leading-6 text-slate-700 text-justify">
           <p>
             Le projet SmartPark répond de manière cohérente au sujet proposé. Il dépasse le stade d’un prototype visuel, puisque la plateforme

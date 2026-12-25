@@ -12,7 +12,7 @@ function makeRandom(seed: number) {
 }
 
 const rand = makeRandom(2026);
-const SPARKS = Array.from({ length: 36 }, (_, i) => ({
+const SPARKS = Array.from({ length: 16 }, (_, i) => ({
   left: `${(rand() * 100).toFixed(2)}%`,
   top: `${(rand() * 100).toFixed(2)}%`,
   size: 2 + Math.floor(rand() * 3),
@@ -21,14 +21,10 @@ const SPARKS = Array.from({ length: 36 }, (_, i) => ({
   cyan: i % 3 === 0,
 }));
 
-const SHOOTING = [
-  { left: "6%", top: "14%", delay: "0s", dur: "9s" },
-  { left: "28%", top: "6%", delay: "4s", dur: "11s" },
-  { left: "52%", top: "20%", delay: "7s", dur: "13s" },
-];
+const SHOOTING = [{ left: "6%", top: "14%", delay: "0s", dur: "11s" }];
 
 // Constellation « réseau de capteurs » : nœuds et liaisons déterministes
-const NET_NODES = Array.from({ length: 20 }, () => ({
+const NET_NODES = Array.from({ length: 12 }, () => ({
   x: 50 + rand() * 1340,
   y: 50 + rand() * 800,
 }));
@@ -99,13 +95,9 @@ export default function SiteDecor() {
         <span className="aurora aurora-1" />
         <span className="aurora aurora-2" />
         <span className="aurora aurora-3" />
-        <span className="aurora aurora-4" />
-        <span className="aurora aurora-5" />
         <span className="ribbon ribbon-1" />
-        <span className="ribbon ribbon-2" />
         <div className="radar">
           <span className="radar-blip radar-blip-1" />
-          <span className="radar-blip radar-blip-2" />
         </div>
         <div className="watermark">P</div>
         <div className="horizon" />
@@ -136,7 +128,6 @@ export default function SiteDecor() {
         <svg className="trails" viewBox="0 0 1440 900" preserveAspectRatio="none">
           <path className="trail trail-1" d="M-80 740 C 320 640, 560 820, 1520 540" />
           <path className="trail trail-2" d="M-80 280 C 420 180, 900 400, 1520 120" />
-          <path className="trail trail-3" d="M-80 560 C 420 500, 860 700, 1520 860" />
         </svg>
         {SHOOTING.map((s, i) => (
           <span
