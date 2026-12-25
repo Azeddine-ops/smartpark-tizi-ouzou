@@ -371,8 +371,29 @@ async function ensureDemoAccounts(): Promise<void> {
       // automatiquement. Sinon le compte existant n'est pas modifié.
       // RESET_DEMO_PASSWORDS=1 force le réalignement dans tous les cas.
       if (existing.length === 0) {
-        const plateTaken = await db.select({ id: users.id }).from(users).where(eq(users.plate, acc.plate)).limit(1);
+        const plateTaken = await db
+          .select({ id: users.id, email: users.email })
+          .from(users)
+          .where(eq(users.plate, acc.plate))
+          .limit(1);
         if (plateTaken.length > 0) {
+          // Ancienne base Neon : le compte de démo existait avec un email
+          // technique (legacy-N@smartpark.local). On le renomme avec l'email
+          // de démonstration au lieu de le laisser inaccessible.
+          if (plateTaken[0].email.toLowerCase().endsWith("@smartpark.local")) {
+            await db
+              .update(users)
+              .set({
+                email: acc.email,
+                name: acc.name,
+                password: acc.password,
+                role: acc.role,
+                phone: acc.phone,
+                trustScore: acc.trustScore,
+              })
+              .where(eq(users.id, plateTaken[0].id));
+            continue;
+          }
           console.error(`[seed] compte ${acc.email} non créé : plaque ${acc.plate} déjà utilisée`);
           continue;
         }
