@@ -14,7 +14,6 @@ Chargée du module : Pr F. DAHMANI-BOUARAB
 Réalisé par :
   • Amara Azeddine
   • Tamazirt Walid
-  • Lotfi Ouhachi
   • Medjani Rezzak
   • Moula Idir
   • Abakar Radjab

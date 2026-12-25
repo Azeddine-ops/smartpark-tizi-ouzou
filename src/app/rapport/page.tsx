@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Printer,
+  Download,
   FileText,
   ShieldCheck,
   Map as MapIcon,
@@ -162,12 +162,13 @@ export default function RapportPage() {
           <h1 className="text-lg font-bold text-slate-800">Rapport académique — SmartPark Tizi-Ouzou</h1>
           <p className="text-sm text-slate-500">Version finale optimisée pour impression PDF</p>
         </div>
-        <button
-          onClick={() => window.print()}
+        <a
+          href="/SmartPark_Rapport_final.pdf"
+          download="SmartPark_Rapport_final.pdf"
           className="flex items-center gap-2 rounded-xl bg-cyan-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-cyan-200 hover:bg-cyan-700"
         >
-          <Printer className="h-4 w-4" /> Imprimer / Enregistrer en PDF
-        </button>
+          <Download className="h-4 w-4" /> Télécharger le rapport en PDF
+        </a>
       </div>
 
       {/* PAGE 1 — COUVERTURE */}
@@ -209,10 +210,9 @@ export default function RapportPage() {
             <ul className="space-y-1.5 font-semibold text-slate-800">
               <li>1. Amara Azeddine</li>
               <li>2. Tamazirt Walid</li>
-              <li>3. Lotfi Ouhachi</li>
-              <li>4. Medjani Rezzak</li>
-              <li>5. Moula Idir</li>
-              <li>6. Abakar Radjab</li>
+              <li>3. Medjani Rezzak</li>
+              <li>4. Moula Idir</li>
+              <li>5. Abakar Radjab</li>
             </ul>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-right">
@@ -1444,7 +1444,6 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
             <ul className="mt-3 space-y-2 text-sm text-slate-700">
               <li><b>Amara Azeddine</b> — coordination générale, full-stack, déploiement Vercel/Neon, intégration de la base de données et cohérence finale.</li>
               <li><b>Tamazirt Walid</b> — SIG, itinéraires, logique géographique et explication de Dijkstra.</li>
-              <li><b>Lotfi Ouhachi</b> — analyse du cahier des charges, spécification des exigences, rédaction et relecture du rapport.</li>
               <li><b>Medjani Rezzak</b> — réservation, QR code, paiement et cycle de vie métier.</li>
               <li><b>Moula Idir</b> — anti-fraude, fiabilité capteurs, règles de confiance et soutien au MLD.</li>
               <li><b>Abakar Radjab</b> — chatbot Sahbi, documentation TypeDoc et support rapport.</li>
