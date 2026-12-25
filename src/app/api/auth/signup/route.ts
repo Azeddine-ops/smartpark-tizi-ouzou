@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { createSession } from "@/lib/auth";
 import { ensureSeeded } from "@/db/seed";
+import { normalizePlate, validateSignup } from "@/lib/signup-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -20,15 +21,13 @@ export async function POST(req: Request) {
     if (!name || !email || !password || !plate) {
       return Response.json({ error: "Tous les champs obligatoires doivent être remplis" }, { status: 400 });
     }
-    const cleanName = String(name).trim();
+    const check = validateSignup({ name: String(name), email: String(email), password: String(password), plate: String(plate), phone: phone ? String(phone) : "" });
+    if (!check.ok) {
+      return Response.json({ error: check.error }, { status: 400 });
+    }
+    const cleanName = String(name).trim().replace(/\s+/g, " ");
     const cleanEmail = String(email).trim().toLowerCase();
-    const cleanPlate = String(plate).trim();
-    if (!cleanName || !cleanEmail || !cleanPlate) {
-      return Response.json({ error: "Tous les champs obligatoires doivent être remplis" }, { status: 400 });
-    }
-    if (String(password).length < 6) {
-      return Response.json({ error: "Le mot de passe doit contenir au moins 6 caractères" }, { status: 400 });
-    }
+    const cleanPlate = normalizePlate(String(plate));
     const existing = await db
       .select({ id: users.id })
       .from(users)

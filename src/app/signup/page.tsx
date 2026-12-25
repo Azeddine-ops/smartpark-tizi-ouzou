@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { UserPlus, Loader2, ShieldCheck, Mail, Lock, User, Car, Phone } from "lucide-react";
 import { postJSON } from "@/lib/client";
+import { validateSignup } from "@/lib/signup-validation";
 
 export default function SignupPage() {
   const [form, setForm] = useState({
@@ -21,8 +22,13 @@ export default function SignupPage() {
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setError("");
+    const check = validateSignup(form);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    setLoading(true);
     try {
       await postJSON("/api/auth/signup", form);
       router.push("/carte");
@@ -63,6 +69,10 @@ export default function SignupPage() {
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-9 pr-3 text-[13px] text-slate-100 outline-none focus:border-emerald-400/40"
                   placeholder="Lylia H."
+                  minLength={2}
+                  maxLength={60}
+                  pattern="[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ '’-]{1,59}"
+                  title="2 à 60 lettres, sans chiffres"
                 />
               </div>
             </div>
@@ -78,6 +88,8 @@ export default function SignupPage() {
                   onChange={(e) => setForm({ ...form, plate: e.target.value })}
                   className="num-tick h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-9 pr-3 text-[13px] text-slate-100 outline-none focus:border-emerald-400/40"
                   placeholder="11426-116-15"
+                  pattern="[0-9]{5}[ .·-]+[0-9]{2,3}[ .·-]+[0-9]{2}"
+                  title="Format : 5 chiffres - 2 ou 3 chiffres - code wilaya (ex. 11426-116-15)"
                 />
               </div>
             </div>
@@ -96,6 +108,9 @@ export default function SignupPage() {
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 className="h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-[13px] text-slate-100 outline-none focus:border-emerald-400/40"
                 placeholder="nom@exemple.com"
+                maxLength={120}
+                pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}"
+                title="Adresse email valide (ex. nom@exemple.com)"
               />
             </div>
           </div>
@@ -111,7 +126,9 @@ export default function SignupPage() {
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 className="num-tick h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-[13px] text-slate-100 outline-none focus:border-emerald-400/40"
-                placeholder="0550..."
+                placeholder="0550123456"
+                pattern="(0[5-7][0-9]{8}|\+213[5-7][0-9]{8})"
+                title="10 chiffres commençant par 05, 06 ou 07"
               />
             </div>
           </div>
@@ -125,13 +142,19 @@ export default function SignupPage() {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
+                maxLength={72}
+                pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,72}"
+                title="Au moins 8 caractères, avec une lettre et un chiffre"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 className="h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-[13px] text-slate-100 outline-none focus:border-emerald-400/40"
                 placeholder="••••••••"
               />
             </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Minimum 8 caractères, avec au moins une lettre et un chiffre.
+            </p>
           </div>
 
           {error && (
