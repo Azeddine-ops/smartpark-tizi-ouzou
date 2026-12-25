@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -8,12 +9,18 @@ const COOKIE_NAME = "sp_session";
 
 /**
  * Secret de signature des sessions.
- * En production, JWT_SECRET est obligatoire : aucun secret par défaut.
- * En développement uniquement, un secret local est utilisé pour lancer le projet.
+ * - JWT_SECRET est utilisé s'il est défini (recommandé en production).
+ * - Sinon, un secret stable est dérivé de DATABASE_URL : la connexion
+ *   fonctionne sur Vercel sans variable supplémentaire.
+ * - En développement sans DATABASE_URL, un secret local est utilisé.
  */
 function getSecret(): Uint8Array {
   const raw = process.env.JWT_SECRET;
   if (raw) return new TextEncoder().encode(raw);
+  const dbUrl = process.env.DATABASE_URL;
+  if (dbUrl) {
+    return new Uint8Array(createHash("sha256").update(`smartpark-session:${dbUrl}`).digest());
+  }
   if (process.env.NODE_ENV === "production") {
     throw new Error("JWT_SECRET is required in production");
   }

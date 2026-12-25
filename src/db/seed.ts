@@ -12,6 +12,7 @@
  * bloque plus les migrations de colonnes (assigned_lot_id, agent_id, etc.).
  */
 import { eq, sql } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 import { db } from "@/db";
 import {
   auditEvents,
@@ -278,6 +279,17 @@ const DEMO_ACCOUNTS = [
   { name: "Amina Belkacem", email: "amina@smartpark.dz", password: "$2b$10$aEZlaJR5iZgvQfaGq9OlgOUcueiBYlroI5iTHWuNgQMhHWMHJuh7C", role: "client" as const, plate: "98765 · 116 · 15", phone: "+213 661 98 76 54", trustScore: 92 },
 ];
 
+/** Mots de passe en clair des comptes de démonstration (pour le réalignement automatique). */
+const DEMO_PLAIN_PASSWORDS: Record<string, string> = {
+  "admin@smartpark.dz": "admin123",
+  "lylia@smartpark.dz": "client123",
+  "karim@smartpark.dz": "client123",
+  "amina@smartpark.dz": "client123",
+};
+
+/** Mot de passe en clair des agents de guichet. */
+const AGENT_PLAIN_PASSWORD = "agent123";
+
 /**
  * Agents de guichet : un agent par parking (encaissement des espèces).
  * Mot de passe de démonstration : agent123
@@ -302,7 +314,11 @@ async function ensureDemoAgents(): Promise<void> {
       if (!lot) continue;
       const email = `agent.${ag.lotSlug}@smartpark.dz`;
       const plate = `AGENT-${ag.lotSlug.toUpperCase()}`;
-      const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+      const existing = await db
+        .select({ id: users.id, password: users.password })
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
       if (existing.length === 0) {
         const plateTaken = await db.select({ id: users.id }).from(users).where(eq(users.plate, plate)).limit(1);
         if (plateTaken.length > 0) {
@@ -322,11 +338,17 @@ async function ensureDemoAgents(): Promise<void> {
             assignedLotId: lot.id,
           })
           .onConflictDoNothing();
-      } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
-        await db
-          .update(users)
-          .set({ role: "agent", password: AGENT_PASSWORD_HASH, assignedLotId: lot.id })
-          .where(eq(users.email, email));
+      } else {
+        // Réaligne l'agent de démo si son mot de passe ou son rôle a dérivé.
+        const pwdOk =
+          existing[0].password === AGENT_PASSWORD_HASH ||
+          (await bcrypt.compare(AGENT_PLAIN_PASSWORD, existing[0].password));
+        if (!pwdOk || process.env.RESET_DEMO_PASSWORDS === "1") {
+          await db
+            .update(users)
+            .set({ role: "agent", password: AGENT_PASSWORD_HASH, assignedLotId: lot.id })
+            .where(eq(users.email, email));
+        }
       }
     } catch (e) {
       // Un agent en erreur ne doit pas empêcher la création des autres.
@@ -339,11 +361,15 @@ async function ensureDemoAgents(): Promise<void> {
 async function ensureDemoAccounts(): Promise<void> {
   for (const acc of DEMO_ACCOUNTS) {
     try {
-      const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, acc.email)).limit(1);
-      // Comptes créés une seule fois : on ne réécrit JAMAIS un compte existant
-      // (un changement de mot de passe ou de rôle fait par l'admin est conservé).
-      // Pour réaligner les comptes de démo sur une base déjà existante,
-      // définir explicitement RESET_DEMO_PASSWORDS=1 au démarrage.
+      const existing = await db
+        .select({ id: users.id, password: users.password })
+        .from(users)
+        .where(eq(users.email, acc.email))
+        .limit(1);
+      // Comptes de démo : si le mot de passe stocké ne correspond plus au mot
+      // de passe de démonstration (ancienne base Neon), il est réaligné
+      // automatiquement. Sinon le compte existant n'est pas modifié.
+      // RESET_DEMO_PASSWORDS=1 force le réalignement dans tous les cas.
       if (existing.length === 0) {
         const plateTaken = await db.select({ id: users.id }).from(users).where(eq(users.plate, acc.plate)).limit(1);
         if (plateTaken.length > 0) {
@@ -351,11 +377,17 @@ async function ensureDemoAccounts(): Promise<void> {
           continue;
         }
         await db.insert(users).values(acc).onConflictDoNothing();
-      } else if (process.env.RESET_DEMO_PASSWORDS === "1") {
-        await db
-          .update(users)
-          .set({ role: acc.role, password: acc.password, name: acc.name })
-          .where(eq(users.email, acc.email));
+      } else {
+        const plain = DEMO_PLAIN_PASSWORDS[acc.email] ?? "";
+        const pwdOk =
+          existing[0].password === acc.password ||
+          (plain !== "" && (await bcrypt.compare(plain, existing[0].password)));
+        if (!pwdOk || process.env.RESET_DEMO_PASSWORDS === "1") {
+          await db
+            .update(users)
+            .set({ role: acc.role, password: acc.password, name: acc.name })
+            .where(eq(users.email, acc.email));
+        }
       }
     } catch (e) {
       console.error(`[seed] compte ${acc.email} :`, e);

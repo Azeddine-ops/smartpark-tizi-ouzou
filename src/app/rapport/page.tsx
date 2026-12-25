@@ -1394,9 +1394,9 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
         <div className="mt-5 rounded-2xl border border-slate-200 p-5 text-[13px] leading-6 text-slate-700">
           <h3 className="font-bold text-slate-900">Remise en service de la connexion, de l’inscription et des comptes agents</h3>
           <ol className="mt-2 list-decimal space-y-2 pl-5">
-            <li>Dans Vercel → Settings → Environment Variables : vérifier <code>DATABASE_URL</code> (Neon) et définir <code>JWT_SECRET</code> (chaîne aléatoire d’au moins 32 caractères, obligatoire en production).</li>
+            <li>Dans Vercel → Settings → Environment Variables : vérifier <code>DATABASE_URL</code> (Neon). <code>JWT_SECRET</code> est recommandé ; s’il manque, un secret de session est dérivé automatiquement de <code>DATABASE_URL</code>.</li>
             <li>Redéployer. Au premier appel API, l’amorçage crée les tables manquantes, exécute les migrations (<code>ADD COLUMN IF NOT EXISTS</code>) et recrée les agents de démo si la base Neon ne les contient pas.</li>
-            <li>Si des comptes existent déjà avec d’anciens mots de passe : ajouter temporairement <code>RESET_DEMO_PASSWORDS=1</code>, redéployer, se connecter, puis retirer la variable et redéployer.</li>
+            <li>Les comptes de démo existants avec d’anciens mots de passe sont réalignés automatiquement (aucune variable à ajouter).</li>
           </ol>
           <h4 className="mt-3 font-bold text-slate-900">Comptes de démonstration (mots de passe hachés bcrypt en base)</h4>
           <div className="mt-2 grid gap-2 md:grid-cols-2">

@@ -65,7 +65,7 @@ Ces comptes sont créés une seule fois. Leur mot de passe et leur rôle ne sont
 
 ## Sécurité
 
-- Sessions signées en JWT HS256 (cookie `httpOnly`). `JWT_SECRET` est **obligatoire en production**.
+- Sessions signées en JWT HS256 (cookie `httpOnly`). `JWT_SECRET` est recommandé en production ; s'il est absent, un secret stable est dérivé de `DATABASE_URL`.
 - Mots de passe hachés avec bcrypt.
 - Routes d'administration (`/api/admin/*`) et salle de contrôle (`/api/simulate`) réservées au rôle `admin` (HTTP 403 sinon).
 - Routes agent (`/api/agent/*`) réservées au rôle `agent`, limitées au parking affecté.
@@ -79,7 +79,7 @@ Ces comptes sont créés une seule fois. Leur mot de passe et leur rôle ne sont
 Voir `.env.example` :
 
 - `DATABASE_URL` — chaîne de connexion PostgreSQL (obligatoire).
-- `JWT_SECRET` — secret de signature des sessions (obligatoire en production).
+- `JWT_SECRET` — secret de signature des sessions (recommandé ; repli automatique dérivé de `DATABASE_URL`).
 
 
 ## Pile technique
