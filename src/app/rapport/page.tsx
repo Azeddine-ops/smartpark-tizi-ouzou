@@ -88,6 +88,72 @@ const US_DETAILS: [string, string, string, string, string, string, string][] = [
   ["US-06 — Supprimer un compte client", "Administrateur.", "Utilisateur existant de rôle client.", "1. Consulter les utilisateurs. 2. Sélectionner un client. 3. Confirmer la suppression. 4. Libérer ses places actives, annuler ses réservations, supprimer paiements, réservations et audit associé, puis supprimer le compte.", "Admin inexistant : 404. Suppression d’un admin : refus 403. Non admin : refus 403.", "Aucun autre compte n’est touché ; la suppression ne laisse pas de pending sans utilisateur.", "Le compte disparaît ; ses places pending/active deviennent libres et un événement admin.delete_user est conservé à part."],
 ];
 
+const TOC_LEFT: [number, string, string, string][] = [
+  [0, "1.", "Lecture du sujet et objectifs du mini-projet", "3"],
+  [1, "1.1", "Lecture de la consigne officielle", "3"],
+  [1, "1.2", "Objectifs qualité du projet", "3"],
+  [1, "1.3", "Éléments livrés", "3"],
+  [0, "2.", "Introduction générale et contexte de la problématique", "4"],
+  [0, "3.", "Synthèse sur l’ingénierie des exigences (Requirements Engineering)", "5"],
+  [0, "4.", "Synthèse sur les outils logiciels de tests d’applications Web", "6"],
+  [0, "5.", "Levée des ambiguïtés du cahier des charges", "7"],
+  [0, "6.", "Exigences fonctionnelles (EF) et non fonctionnelles (ENF)", "8"],
+  [0, "7.", "User stories et conditions d’application", "9"],
+  [0, "8.", "Conception de la BDD et de l’entrepôt de données", "11"],
+  [0, "9.", "Architecture globale et détaillée de l’application", "12"],
+  [0, "10.", "Présentation détaillée de l’application réalisée", "13"],
+  [1, "10.1", "Cycle de vie réel d’une réservation", "13"],
+  [1, "10.2", "Fonctionnalités côté client", "13"],
+  [1, "10.3", "Fonctionnalités côté agent de guichet", "13"],
+  [1, "10.4", "Fonctionnalités côté administrateur", "14"],
+  [1, "10.5", "Contrôle d’accès réellement appliqué", "14"],
+  [0, "11.", "Tests, documentation et validation finale", "15"],
+  [1, "11.1", "Démarche Assurance Qualité", "15"],
+  [1, "11.2", "Commandes de validation", "15"],
+  [0, "12.", "Requirements Engineering appliqué à SmartPark", "16"],
+  [1, "12.1", "Exemple complet de traçabilité", "16"],
+  [1, "12.2", "Démarche, exemple Gherkin et espèces", "17"],
+  [0, "13.", "User Stories détaillées : acteurs, scénarios, erreurs et critères", "18"],
+  [1, "13.1", "US-01 et US-02 : réserver, créer un compte", "18"],
+  [1, "13.2", "US-03 et US-04 : annuler, payer", "19"],
+  [1, "13.3", "US-05 et US-06 : clôture admin, suppression client", "20"],
+  [1, "13.4", "US-07 : espèces au guichet", "21"],
+  [1, "13.5", "US-08 : choix de la zone", "21"],
+  [1, "13.6", "Gherkin et tests associés", "22"],
+];
+
+const TOC_RIGHT: [number, string, string, string][] = [
+  [0, "14.", "MLD détaillé, contraintes, relations et intégration spatiale", "23"],
+  [1, "14.1", "MLD détaillé et structure des tables", "23"],
+  [1, "14.2", "Requêtes représentatives réellement utilisées", "24"],
+  [1, "14.3", "Règles de suppression réellement en place", "24"],
+  [1, "14.4", "Intégrité et géolocalisation", "25"],
+  [1, "14.5", "Statuts métier", "25"],
+  [0, "15.", "Preuves de tests : cas réels, code Vitest et résultats vérifiés", "26"],
+  [1, "15.1", "Échantillon représentatif des cas codés", "26"],
+  [1, "15.2", "Extraits de code réels", "27"],
+  [1, "15.3", "Résultat réellement exécuté", "27"],
+  [1, "15.4", "Test d’intégration réel", "28"],
+  [1, "15.5", "Répartition des 56 tests", "28"],
+  [0, "16.", "TypeDoc, QR/paiement, sécurité et ENF mesurables", "29"],
+  [1, "16.1", "TypeDoc : commande exacte et preuve", "29"],
+  [1, "16.2", "QR code et paiement : réel contre simulé", "29"],
+  [1, "16.3", "Sécurité et rôles réellement codés", "30"],
+  [1, "16.4", "ENF vérifiables, objectifs et mesures", "31"],
+  [0, "17.", "Architecture détaillée, flux de données et captures réelles", "32"],
+  [1, "17.1", "Composants réellement présents", "32"],
+  [1, "17.2", "Flux réel d’une réservation", "32"],
+  [1, "17.3", "Captures d’écran réelles du prototype", "32"],
+  [1, "17.4", "Galerie d’écran : carte, admin, guichet, robot et reçu", "33"],
+  [0, "18.", "Tableau de conformité final", "34"],
+  [0, "19.", "Modifications réalisées et éléments restant à vérifier", "35"],
+  [1, "19.1", "Modifications réellement effectuées", "35"],
+  [1, "19.2", "Éléments restant à vérifier / compléter", "36"],
+  [0, "20.", "Conclusion, bibliographie et répartition des rôles", "37"],
+  [1, "20.1", "Répartition déclarée des rôles du groupe", "37"],
+  [1, "20.2", "Bibliographie et sources techniques", "37"],
+];
+
 export default function RapportPage() {
   return (
     <div className="min-h-screen bg-slate-100 p-4 text-slate-900 print:bg-white print:p-0">
@@ -165,37 +231,25 @@ export default function RapportPage() {
       {/* PAGE 2 — SOMMAIRE */}
       <Page pageNumber={2}>
         <SectionTitle icon={ListChecks} index="0" title="Sommaire" />
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-              <h3 className="mb-4 text-xl font-bold text-slate-900">Sommaire du rapport</h3>
-              <div className="space-y-3 text-sm text-slate-700">
-                {[
-                  ["1. Lecture du sujet et objectifs du mini-projet", "3"],
-                  ["2. Introduction générale et problématique", "4"],
-                  ["3. Synthèse sur l’ingénierie des exigences", "5"],
-                  ["4. Synthèse sur les outils logiciels de test web", "6"],
-                  ["5. Levée des ambiguïtés du cahier des charges", "7"],
-                  ["6. Exigences EF / ENF", "8"],
-                  ["7. User stories et conditions d’application", "9"],
-                  ["8. Conception de la BDD et données spatiales", "11"],
-                  ["9. Architecture globale et détaillée", "12"],
-                  ["10. Présentation détaillée du prototype", "13"],
-                  ["11. Tests, documentation et validation", "15"],
-                  ["12. Conclusion, bibliographie et rôles", "16"],
-                  ["13. Requirements Engineering appliqué à SmartPark", "17"],
-                  ["14. User Stories détaillées (préconditions/scénarios)", "19"],
-                  ["14 bis. US-07 / US-08 : espèces au guichet et choix de zone", "22"],
-                  ["15. MLD détaillé et intégration SIG", "24"],
-                  ["16. Preuves de tests unitaires et d’intégration", "27"],
-                  ["17. TypeDoc, sécurité, paiement et ENF mesurables", "30"],
-                  ["18. Architecture détaillée et captures d’écran réelles", "33"],
-                  ["18 bis. Galerie d’écran : carte, admin, guichet, robot et reçu", "34"],
-                  ["19. Tableau de conformité final", "35"],
-                  ["20. Modifications réalisées et points restant à vérifier", "36"],
-                ].map(([label, page]) => (
-              <div key={label} className="flex items-center gap-3">
-                <span>{label}</span>
-                <span className="flex-1 border-b border-dotted border-slate-300" />
-                <span className="font-bold text-cyan-700">{page}</span>
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+          <h3 className="mb-1 text-xl font-bold text-slate-900">Sommaire du rapport</h3>
+          <p className="mb-4 text-[11px] text-slate-500">
+            Sections et sous-sections numérotées ; la conclusion, la bibliographie et la répartition des rôles sont placées en section 20, à la fin du rapport.
+          </p>
+          <div className="grid grid-cols-2 gap-x-7 text-[12px] leading-[1.45] text-slate-700">
+            {[TOC_LEFT, TOC_RIGHT].map((col, ci) => (
+              <div key={ci} className="space-y-0.5">
+                {col.map(([level, num, label, page]) => (
+                  <div
+                    key={num + label}
+                    className={`flex items-baseline gap-1.5 ${level === 0 ? "font-semibold text-slate-900" : "pl-3 text-[11px] text-slate-600"}`}
+                  >
+                    <span className="shrink-0">{num}</span>
+                    <span>{label}</span>
+                    <span className="min-w-2 flex-1 border-b border-dotted border-slate-300" />
+                    <span className="font-bold text-cyan-700">{page}</span>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
@@ -614,54 +668,9 @@ export default function RapportPage() {
         </div>
       </Page>
 
-      {/* PAGE 17 — CONCLUSION */}
+      {/* PAGE 16 — INGENIERIE DES EXIGENCES APPLIQUEE */}
       <Page pageNumber={16}>
-        <SectionTitle icon={BookOpen} index="12" title="Conclusion, bibliographie et répartition des rôles" />
-        <div className="space-y-5 text-[14px] leading-7 text-slate-700 text-justify">
-          <p>
-            Le projet SmartPark répond de manière cohérente au sujet proposé. Il dépasse le stade d’un prototype visuel, puisque la plateforme
-            repose sur une base de données réelle, trois rôles distincts (client, agent de guichet, administrateur), des règles de cohérence
-            métier, une authentification, un système anti-fraude, un paiement carte ou espèces confirmé au guichet avec reçu imprimable,
-            un tableau de bord administrateur étendu et une politique de qualité vérifiable par les tests.
-          </p>
-          <p>
-            L’intérêt pédagogique du projet est double : il illustre comment transformer un cahier des charges ambigu en un système spécifié,
-            implémenté et validé ; et il montre que la qualité logicielle est une philosophie globale qui influence la conception, le code,
-            la validation et la documentation.
-          </p>
-        </div>
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 p-5">
-            <h3 className="font-bold text-slate-900">Répartition déclarée des rôles du groupe</h3>
-            <ul className="mt-3 space-y-2 text-sm text-slate-700">
-              <li><b>Amara Azeddine</b> — coordination générale, full-stack, déploiement Vercel/Neon, intégration de la base de données et cohérence finale.</li>
-              <li><b>Tamazirt Walid</b> — SIG, itinéraires, logique géographique et explication de Dijkstra.</li>
-              <li><b>Lotfi Ouhachi</b> — analyse du cahier des charges, spécification des exigences, rédaction et relecture du rapport.</li>
-              <li><b>Medjani Rezzak</b> — réservation, QR code, paiement et cycle de vie métier.</li>
-              <li><b>Moula Idir</b> — anti-fraude, fiabilité capteurs, règles de confiance et soutien au MLD.</li>
-              <li><b>Abakar Radjab</b> — chatbot Sahbi, documentation TypeDoc et support rapport.</li>
-            </ul>
-            <p className="mt-3 text-[12px] text-slate-500">Répartition conservée telle que déclarée dans le rapport ; aucun journal individuel de contribution n’est stocké dans le dépôt vérifié.</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 p-5">
-            <h3 className="font-bold text-slate-900">Bibliographie et sources techniques</h3>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
-              <li>Sommerville, Ian. <i>Software Engineering</i>. 10e éd., Pearson, 2016.</li>
-              <li>ISO/IEC/IEEE 29148:2018. <i>Systems and software engineering — Life cycle processes — Requirements engineering</i>.</li>
-              <li>Vercel. Documentation officielle Next.js. https://nextjs.org/docs — consulté le 13 décembre 2026.</li>
-              <li>Drizzle Team. Documentation officielle Drizzle ORM. https://orm.drizzle.team — consulté le 13 décembre 2026.</li>
-              <li>Vitest. Documentation officielle Vitest. https://vitest.dev — consulté le 13 décembre 2026.</li>
-              <li>TypeDoc. Documentation officielle TypeDoc. https://typedoc.org — consulté le 13 décembre 2026.</li>
-              <li>Dijkstra, Edsger W. « A note on two problems in connexion with graphs ». <i>Numerische Mathematik</i>, vol. 1, 1959, p. 269-271.</li>
-              <li>ISO/IEC 25010. <i>Systems and software Quality Requirements and Evaluation (SQuaRE) — System and software quality models</i>.</li>
-            </ol>
-          </div>
-        </div>
-      </Page>
-
-      {/* PAGE 15 — INGENIERIE DES EXIGENCES APPLIQUEE */}
-      <Page pageNumber={17}>
-        <SectionTitle icon={FileText} index="13" title="Requirements Engineering appliqué à SmartPark" />
+        <SectionTitle icon={FileText} index="12" title="Requirements Engineering appliqué à SmartPark" />
         <div className="space-y-4 text-[14px] leading-7 text-slate-700 text-justify">
           <p>
             Le besoin initial est simple : un automobiliste veut trouver une place réellement libre sans perdre du temps
@@ -703,8 +712,8 @@ export default function RapportPage() {
       </Page>
 
       {/* PAGE 19 — REQUIREMENTS (suite) */}
-      <Page pageNumber={18}>
-        <SectionTitle icon={FileText} index="13" title="Requirements Engineering (suite) : démarche, Gherkin et espèces" />
+      <Page pageNumber={17}>
+        <SectionTitle icon={FileText} index="12" title="Requirements Engineering (suite) : démarche, Gherkin et espèces" />
         <div className="mb-4 rounded-2xl border border-slate-200 p-4">
           <h3 className="font-bold text-slate-900">Démarche suivie en cinq étapes</h3>
           <div className="mt-2 grid gap-2 text-[13px] leading-6 text-slate-700 md:grid-cols-2">
@@ -740,10 +749,10 @@ export default function RapportPage() {
 
       {/* PAGES 20-22 — USER STORIES DETAILLEES */}
       {[0, 2, 4].map((start, idx) => (
-        <Page key={start} pageNumber={19 + idx}>
+        <Page key={start} pageNumber={18 + idx}>
           <SectionTitle
             icon={Users}
-            index="14"
+            index="13"
             title={idx === 0 ? "User Stories détaillées : acteurs, scénarios, erreurs et critères" : `User Stories détaillées (suite ${idx + 1}/3)`}
           />
           <div className="space-y-4 text-[13px] leading-6 text-slate-700">
@@ -763,8 +772,8 @@ export default function RapportPage() {
       ))}
 
       {/* PAGE 23 — US-07 & US-08 DETAILLEES */}
-      <Page pageNumber={22}>
-        <SectionTitle icon={Users} index="14" title="User Stories détaillées (suite 1/2) : espèces au guichet et zone" />
+      <Page pageNumber={21}>
+        <SectionTitle icon={Users} index="13" title="User Stories détaillées (suite 1/2) : espèces au guichet et zone" />
         <div className="space-y-4 text-[13px] leading-6 text-slate-700">
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <p className="font-bold text-amber-900">US-07 — Payer en espèces au guichet (agent de parking)</p>
@@ -802,8 +811,8 @@ export default function RapportPage() {
       </Page>
 
       {/* PAGE 24 — US-07 & US-08 : GHERKIN ET TESTS */}
-      <Page pageNumber={23}>
-        <SectionTitle icon={Users} index="14" title="User Stories détaillées (suite 2/2) : Gherkin et tests associés" />
+      <Page pageNumber={22}>
+        <SectionTitle icon={Users} index="13" title="User Stories détaillées (suite 2/2) : Gherkin et tests associés" />
         <div className="space-y-4 text-[13px] leading-6 text-slate-700">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="font-bold text-slate-900">Gherkin — paiement en espèces au guichet</p>
@@ -830,8 +839,8 @@ export default function RapportPage() {
       </Page>
 
       {/* PAGE 25 — MLD DETAILLE */}
-      <Page pageNumber={24} className="tight">
-        <SectionTitle icon={Database} index="15" title="MLD détaillé, contraintes, relations et intégration spatiale" />
+      <Page pageNumber={23} className="tight">
+        <SectionTitle icon={Database} index="14" title="MLD détaillé, contraintes, relations et intégration spatiale" />
         <table className="w-full border-collapse text-[12px]">
           <thead>
             <tr className="bg-slate-100">
@@ -863,8 +872,8 @@ export default function RapportPage() {
       </Page>
 
       {/* PAGE 26 — MLD (suite) : REQUETES ET SUPPRESSION */}
-      <Page pageNumber={25} className="dense">
-        <SectionTitle icon={Database} index="15" title="MLD détaillé (suite) : requêtes SQL et règles de suppression" />
+      <Page pageNumber={24} className="dense">
+        <SectionTitle icon={Database} index="14" title="MLD détaillé (suite) : requêtes SQL et règles de suppression" />
         <div className="grid gap-4 text-sm text-slate-700">
           <div className="rounded-2xl border border-slate-200 p-5">
             <p className="font-bold text-slate-900">Requêtes représentatives réellement utilisées</p>
@@ -923,8 +932,8 @@ WHERE id IN (SELECT id FROM parking_spots
       </Page>
 
       {/* PAGE 27 — MLD (suite) : INTEGRITE ET STATUTS */}
-      <Page pageNumber={26}>
-        <SectionTitle icon={Database} index="15" title="MLD détaillé (suite) : intégrité, géolocalisation et statuts métier" />
+      <Page pageNumber={25}>
+        <SectionTitle icon={Database} index="14" title="MLD détaillé (suite) : intégrité, géolocalisation et statuts métier" />
         <div className="rounded-2xl border border-slate-200 p-5 text-sm text-slate-700">
           <p className="font-bold text-slate-900">Intégrité & géolocalisation — vérification faite sur le code</p>
           <ul className="mt-2 space-y-1.5 leading-7">
@@ -966,8 +975,8 @@ WHERE id IN (SELECT id FROM parking_spots
       </Page>
 
       {/* PAGE 28 — TESTS REELS */}
-      <Page pageNumber={27} className="tight">
-        <SectionTitle icon={GitGraph} index="16" title="Preuves de tests : cas réels, code Vitest et résultat vérifié" />
+      <Page pageNumber={26} className="tight">
+        <SectionTitle icon={GitGraph} index="15" title="Preuves de tests : cas réels, code Vitest et résultat vérifié" />
         <div className="rounded-2xl border border-slate-200 p-5">
           <h3 className="font-bold text-slate-900">Échantillon représentatif des cas réellement codés</h3>
           <table className="mt-4 w-full border-collapse text-[12px]">
@@ -1011,8 +1020,8 @@ WHERE id IN (SELECT id FROM parking_spots
       </Page>
 
       {/* PAGE 29 — TESTS (suite) : CODE ET RESULTAT */}
-      <Page pageNumber={28} className="dense">
-        <SectionTitle icon={GitGraph} index="16" title="Preuves de tests (suite) : extraits de code et résultat d’exécution" />
+      <Page pageNumber={27} className="dense">
+        <SectionTitle icon={GitGraph} index="15" title="Preuves de tests (suite) : extraits de code et résultat d’exécution" />
         <div className="grid gap-5 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 p-5">
             <p className="font-bold text-slate-900">Exemple réel issu de pricing.test.ts</p>
@@ -1063,8 +1072,8 @@ Tests : 56 passés sur 56
       </Page>
 
       {/* PAGE 30 — TESTS (suite) : INTEGRATION ET REPARTITION */}
-      <Page pageNumber={29}>
-        <SectionTitle icon={GitGraph} index="16" title="Preuves de tests (suite) : test d’intégration et répartition des 56 tests" />
+      <Page pageNumber={28}>
+        <SectionTitle icon={GitGraph} index="15" title="Preuves de tests (suite) : test d’intégration et répartition des 56 tests" />
         <div className="rounded-2xl border border-slate-200 p-5">
           <p className="font-bold text-slate-900">Exemple réel d’un test d’intégration</p>
           <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 text-[11px] leading-6 text-emerald-300">{`// Le client B tente d'annuler la réservation de A → 403
@@ -1111,8 +1120,8 @@ expect(still[0].status).toBe("pending");`}</pre>
       </Page>
 
       {/* PAGE 31 — DOCS, PAIEMENT, SECURITE, ENF */}
-      <Page pageNumber={30}>
-        <SectionTitle icon={ShieldCheck} index="17" title="TypeDoc, QR/paiement, sécurité et ENF mesurables" />
+      <Page pageNumber={29}>
+        <SectionTitle icon={ShieldCheck} index="16" title="TypeDoc, QR/paiement, sécurité et ENF mesurables" />
         <div className="grid gap-5 md:grid-cols-2 text-sm text-slate-700">
           <div className="rounded-2xl border border-slate-200 p-5">
             <p className="font-bold text-slate-900">TypeDoc — commande exacte et preuve</p>
@@ -1153,8 +1162,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
       </Page>
 
       {/* PAGE 32 — SECURITE ET ROLES */}
-      <Page pageNumber={31}>
-        <SectionTitle icon={ShieldCheck} index="17" title="Sécurité et rôles réellement codés" />
+      <Page pageNumber={30}>
+        <SectionTitle icon={ShieldCheck} index="16" title="Sécurité et rôles réellement codés" />
         <div className="rounded-2xl border border-slate-200 p-5">
           <h3 className="font-bold text-slate-900">Sécurité et rôles réellement codés</h3>
           <ul className="mt-3 space-y-2 text-sm leading-7 text-slate-700">
@@ -1182,8 +1191,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
       </Page>
 
       {/* PAGE 33 — ENF VERIFIABLES */}
-      <Page pageNumber={32}>
-        <SectionTitle icon={ShieldCheck} index="17" title="ENF vérifiables, objectifs et mesures" />
+      <Page pageNumber={31}>
+        <SectionTitle icon={ShieldCheck} index="16" title="ENF vérifiables, objectifs et mesures" />
         <div className="rounded-2xl border border-slate-200 p-5">
           <h3 className="font-bold text-slate-900">ENF vérifiables, objectifs et mesures</h3>
           <table className="mt-4 w-full border-collapse text-[12px]">
@@ -1215,8 +1224,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
       </Page>
 
       {/* PAGE 34 — ARCHITECTURE DETAILLEE */}
-      <Page pageNumber={33}>
-        <SectionTitle icon={Cpu} index="18" title="Architecture détaillée, flux de données et captures réelles" />
+      <Page pageNumber={32}>
+        <SectionTitle icon={Cpu} index="17" title="Architecture détaillée, flux de données et captures réelles" />
         <div className="grid gap-5 md:grid-cols-2 text-sm text-slate-700">
           <div className="rounded-2xl border border-slate-200 p-5">
             <p className="font-bold text-slate-900">Composants réellement présents</p>
@@ -1264,8 +1273,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
       </Page>
 
       {/* PAGE 35 — GALERIE D'ECRAN */}
-      <Page pageNumber={34}>
-        <SectionTitle icon={MonitorCog} index="18" title="Galerie d’écran : carte, admin, guichet, robot et reçu" />
+      <Page pageNumber={33}>
+        <SectionTitle icon={MonitorCog} index="17" title="Galerie d’écran : carte, admin, guichet, robot et reçu" />
         <p className="text-[13px] leading-6 text-slate-600">
           Captures réelles prises sur l’application exécutée localement (build de production + PostgreSQL), sans retouche.
           Les fichiers source se trouvent dans <code>public/images/screens/</code>.
@@ -1311,8 +1320,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
       </Page>
 
       {/* PAGE 36 — TABLEAU DE CONFORMITÉ */}
-      <Page pageNumber={35}>
-        <SectionTitle icon={CheckCircle2} index="19" title="Tableau de conformité final" />
+      <Page pageNumber={34}>
+        <SectionTitle icon={CheckCircle2} index="18" title="Tableau de conformité final" />
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-slate-100">
@@ -1323,13 +1332,13 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
           </thead>
           <tbody>
             {[
-              ["Synthèse Requirements Engineering", "Sections 3 et 13", "Satisfait"],
-              ["Synthèse sur les outils de test web", "Sections 4 et 16", "Satisfait"],
-              ["Spécification SmartPark", "Sections 5, 6, 7 et 14", "Satisfait"],
-              ["Conception de la base de données / MLD", "Sections 8, 10 et 15", "Satisfait"],
-              ["Développement du prototype", "Sections 1, 9, 10 et 18", "Satisfait"],
-              ["Tests unitaires", "Sections 11 et 16", "Satisfait"],
-              ["Documentation technique", "Sections 11 et 17", "Satisfait"],
+              ["Synthèse Requirements Engineering", "Sections 3 et 12", "Satisfait"],
+              ["Synthèse sur les outils de test web", "Sections 4 et 15", "Satisfait"],
+              ["Spécification SmartPark", "Sections 5, 6, 7 et 13", "Satisfait"],
+              ["Conception de la base de données / MLD", "Sections 8, 10 et 14", "Satisfait"],
+              ["Développement du prototype", "Sections 1, 9, 10 et 17", "Satisfait"],
+              ["Tests unitaires", "Sections 11 et 15", "Satisfait"],
+              ["Documentation technique", "Sections 11 et 16", "Satisfait"],
               ["Exécution valide de l'application", "Build OK, /api/health = {ok:true}, 56 tests au vert (46 unitaires + 10 intégration), mesure de charge sans erreur", "Satisfait"],
               ["Captures d’écran réelles des interfaces", "8 captures réelles dans public/images/screens (Fig. 5 à 12)", "Satisfait"],
               ["Rapport final", "Rapport HTML imprimable (/rapport) + PDF SmartPark_Rapport_final.pdf (37 pages)", "Satisfait"],
@@ -1345,8 +1354,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
       </Page>
 
       {/* PAGE 37 — MODIFICATIONS */}
-      <Page pageNumber={36} className="tight-list">
-        <SectionTitle icon={ListChecks} index="20" title="Modifications réalisées et éléments restant à vérifier" />
+      <Page pageNumber={35} className="tight-list">
+        <SectionTitle icon={ListChecks} index="19" title="Modifications réalisées et éléments restant à vérifier" />
         <div className="rounded-2xl border border-slate-200 p-5 text-[13px] leading-6 text-slate-700">
           <h3 className="font-bold text-slate-900">Modifications réellement effectuées</h3>
           <ul className="mt-3 grid gap-x-6 gap-y-1.5 md:grid-cols-2">
@@ -1372,8 +1381,8 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
       </Page>
 
       {/* PAGE 38 — RESTE A VERIFIER ET DEPLOIEMENT */}
-      <Page pageNumber={37}>
-        <SectionTitle icon={ListChecks} index="20" title="Points restant à vérifier et remise en service sur Vercel / Neon" />
+      <Page pageNumber={36}>
+        <SectionTitle icon={ListChecks} index="19" title="Points restant à vérifier et remise en service sur Vercel / Neon" />
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-[13px] leading-6 text-slate-700">
           <h3 className="font-bold text-amber-900">Éléments restant à vérifier / compléter</h3>
           <ul className="mt-3 space-y-2">
@@ -1410,6 +1419,51 @@ npx typedoc --out public/docs --name "SmartPark Tizi-Ouzou —
             <code>confirmed_at</code> supprimées et comptes agents effacés) : au premier appel, les migrations et les 6 agents sont recréés,
             la connexion admin, la connexion agent, la création d’un compte et sa connexion répondent 200.
           </p>
+        </div>
+      </Page>
+
+      {/* PAGE 37 — CONCLUSION */}
+      <Page pageNumber={37} className="dense">
+        <SectionTitle icon={BookOpen} index="20" title="Conclusion, bibliographie et répartition des rôles" />
+        <div className="space-y-3 text-[13px] leading-6 text-slate-700 text-justify">
+          <p>
+            Le projet SmartPark répond de manière cohérente au sujet proposé. Il dépasse le stade d’un prototype visuel, puisque la plateforme
+            repose sur une base de données réelle, trois rôles distincts (client, agent de guichet, administrateur), des règles de cohérence
+            métier, une authentification, un système anti-fraude, un paiement carte ou espèces confirmé au guichet avec reçu imprimable,
+            un tableau de bord administrateur étendu et une politique de qualité vérifiable par les tests.
+          </p>
+          <p>
+            L’intérêt pédagogique du projet est double : il illustre comment transformer un cahier des charges ambigu en un système spécifié,
+            implémenté et validé ; et il montre que la qualité logicielle est une philosophie globale qui influence la conception, le code,
+            la validation et la documentation.
+          </p>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 p-5">
+            <h3 className="font-bold text-slate-900">20.1 Répartition déclarée des rôles du groupe</h3>
+            <ul className="mt-3 space-y-2 text-sm text-slate-700">
+              <li><b>Amara Azeddine</b> — coordination générale, full-stack, déploiement Vercel/Neon, intégration de la base de données et cohérence finale.</li>
+              <li><b>Tamazirt Walid</b> — SIG, itinéraires, logique géographique et explication de Dijkstra.</li>
+              <li><b>Lotfi Ouhachi</b> — analyse du cahier des charges, spécification des exigences, rédaction et relecture du rapport.</li>
+              <li><b>Medjani Rezzak</b> — réservation, QR code, paiement et cycle de vie métier.</li>
+              <li><b>Moula Idir</b> — anti-fraude, fiabilité capteurs, règles de confiance et soutien au MLD.</li>
+              <li><b>Abakar Radjab</b> — chatbot Sahbi, documentation TypeDoc et support rapport.</li>
+            </ul>
+            <p className="mt-3 text-[12px] text-slate-500">Répartition conservée telle que déclarée dans le rapport ; aucun journal individuel de contribution n’est stocké dans le dépôt vérifié.</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 p-5">
+            <h3 className="font-bold text-slate-900">20.2 Bibliographie et sources techniques</h3>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+              <li>Sommerville, Ian. <i>Software Engineering</i>. 10e éd., Pearson, 2016.</li>
+              <li>ISO/IEC/IEEE 29148:2018. <i>Systems and software engineering — Life cycle processes — Requirements engineering</i>.</li>
+              <li>Vercel. Documentation officielle Next.js. https://nextjs.org/docs — consulté le 13 décembre 2026.</li>
+              <li>Drizzle Team. Documentation officielle Drizzle ORM. https://orm.drizzle.team — consulté le 13 décembre 2026.</li>
+              <li>Vitest. Documentation officielle Vitest. https://vitest.dev — consulté le 13 décembre 2026.</li>
+              <li>TypeDoc. Documentation officielle TypeDoc. https://typedoc.org — consulté le 13 décembre 2026.</li>
+              <li>Dijkstra, Edsger W. « A note on two problems in connexion with graphs ». <i>Numerische Mathematik</i>, vol. 1, 1959, p. 269-271.</li>
+              <li>ISO/IEC 25010. <i>Systems and software Quality Requirements and Evaluation (SQuaRE) — System and software quality models</i>.</li>
+            </ol>
+          </div>
         </div>
       </Page>
 
